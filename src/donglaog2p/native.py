@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import ctypes
+from array import array
 import hashlib
 import shutil
 import subprocess
@@ -222,6 +223,12 @@ class NativeNormalizer:
                                       ctypes.POINTER(ctypes.c_size_t)]
         config = (f"data_dir={data_dir}\nextra_dir={extra_dir or ''}\ndefault_lang={default_lang}\nnumbers={numbers}\n"
                   f"switch_cost={switch_cost!r}\n")
+        lib.dgn_normalize_batch.restype = ctypes.c_void_p
+        lib.dgn_normalize_batch.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_void_p, ctypes.c_size_t, ctypes.c_size_t]
+        for name in ("dgn_batch_data", "dgn_batch_offsets", "dgn_batch_status"):
+            getattr(lib, name).restype = ctypes.c_void_p
+            getattr(lib, name).argtypes = [ctypes.c_void_p]
+        lib.dgn_batch_free.argtypes = [ctypes.c_void_p]
         self._handle = lib.dgn_open(config.encode())
         if not self._handle:
             raise RuntimeError(f"cannot open the Rust core: {lib.dgn_error().decode(errors='replace').rstrip(chr(0))}")
@@ -246,6 +253,35 @@ class NativeNormalizer:
                 return None
             buffer = local.buffer = ctypes.create_string_buffer(local.length.value + 64)
         return None
+
+    def normalize_many(self, texts: List[str], threads: int = 1) -> List[Optional[str]]:
+        """`normalize` for a list in one call, on `threads` native threads (no processes, no GIL). Each item is the result or None."""
+        n = len(texts)
+        if n == 0:
+            return []
+        encoded: List[bytes] = []
+        for text in texts:
+            try:
+                encoded.append(text.encode("utf-8"))
+            except UnicodeEncodeError:
+                encoded.append(b"\xff")  # not UTF-8: the core refuses it and the Python code reads the text
+        offsets = array("Q", [0])
+        total = 0
+        for item in encoded:
+            total += len(item)
+            offsets.append(total)
+        batch = self._lib.dgn_normalize_batch(self._handle, b"".join(encoded), offsets.buffer_info()[0], n, threads)
+        if not batch:
+            return [None] * n
+        lib = self._lib
+        try:
+            status = ctypes.string_at(lib.dgn_batch_status(batch), n)
+            out_offsets = (ctypes.c_uint64 * (n + 1)).from_address(lib.dgn_batch_offsets(batch))
+            size = out_offsets[n]
+            data = ctypes.string_at(lib.dgn_batch_data(batch), size) if size else b""
+            return [data[out_offsets[i]:out_offsets[i + 1]].decode("utf-8") if status[i] == OK else None for i in range(n)]
+        finally:
+            lib.dgn_batch_free(batch)
 
     def close(self) -> None:
         if self._handle:

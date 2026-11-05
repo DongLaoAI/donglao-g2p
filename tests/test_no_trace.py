@@ -52,7 +52,7 @@ def test_nothing_in_the_package_imports_a_g2p_dependency():
     top = {name.split(".")[0] for name in imports}
     allowed = {
         "__future__", "argparse", "collections", "dataclasses", "functools", "hashlib", "json", "math", "multiprocessing", "os",
-        "pathlib", "random", "re", "sys", "time", "typing", "unicodedata", "torch", "donglaog2p", "ctypes", "struct", "subprocess", "gzip", "threading", "shutil",
+        "pathlib", "random", "re", "sys", "time", "typing", "unicodedata", "torch", "donglaog2p", "ctypes", "struct", "subprocess", "gzip", "threading", "shutil", "array",
     }
     assert top <= allowed | {""}, sorted(top - allowed)
 

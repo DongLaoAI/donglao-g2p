@@ -19,7 +19,7 @@ phoneme tokens from a closed vocabulary.
 |---|---|
 | **Bilingual** | Vietnamese, English and code-switched sentences in one call |
 | **Two independent halves** | `normalize` (patterns, language detection, numbers in words) and `convert` (lookups only) can run apart |
-| **Fast** | optional **Rust** (first half) and **C** (second half) cores: about 30,000 texts/s on one core, about 150,000 texts/s on 48 cores |
+| **Fast** | optional **Rust** (first half) and **C** (second half) cores: about 45,000 texts/s on one core, about 180,000 texts/s on 48 cores |
 | **Same answer everywhere** | the cores give byte-identical output to the Python code, which is the reference and the fallback |
 | **Predictable** | closed vocabulary, never a digit, per-token source and span, deterministic, a `version` string for your data |
 | **No required dependencies** | PyTorch only for the optional English out-of-dictionary model |
@@ -69,6 +69,7 @@ r.version         # "0.0.1+<hash>": store it next to the data you generate
 g2p.phones("Xin chào")                      # "s i n ˧ | tɕ aː w ˨˩"
 g2p.phones(texts)                           # many texts, one process
 g2p.phones(texts, workers=0)                # many texts, every core
+g2p.normalize(texts, workers=0)             # first half on native threads: ~270,000 texts/s, no processes
 
 tagged = g2p.normalize("Tôi muốn go to the market lúc 3:30 pm.")
 # "Tôi muốn <en>go to the market</en> lúc ba giờ ba mươi phút chiều."
@@ -98,8 +99,8 @@ text -> NFC -> tagger -> language detection -> verbalisers -> normalised text   
   `<spell>OTP</spell>`, hand-given phonemes in `<phoneme ph="...">word</phoneme>`.
 - **`convert`**: reads that text word by word with lookups only (Vietnamese syllable rules, the English dictionary, your lexicon). It
   detects nothing, so untagged text is read in `default_lang`.
-- **Native cores** ([docs/NATIVE.md](docs/NATIVE.md)). The Rust core runs `normalize` and the C core runs `convert` over a memory-mapped
-  binary dictionary. Text they do not read exactly as Python does (other scripts, decomposed accents, `<sub>`/`<phoneme>` tags, a user
+- **Native cores** ([docs/NATIVE.md](docs/NATIVE.md)). The Rust core runs `normalize` (a whole list in one call, on native threads: no GIL, no
+  `fork`) and the C core runs `convert` over a memory-mapped binary dictionary. Text they do not read exactly as Python does (other scripts, decomposed accents, `<sub>`/`<phoneme>` tags, a user
   lexicon, accent restoration) goes to the Python code, so the answer never changes. A stale build is detected by fingerprint and
   ignored. `G2P.native_status` shows what is in use; `native=False` turns them off.
 
@@ -164,8 +165,8 @@ Vietnamese web lines (26 words), texts per second, one process; measured on a sh
 
 | `phones` | Python only | Rust + C cores |
 |---|---|---|
-| one process | ~10,900 | ~30,000 |
-| `workers=0` on 48 cores | ~105,000 | ~153,000 |
+| one process | ~10,900 | ~45,000 |
+| `workers=0` on 48 cores | ~105,000 | ~180,000 |
 
 Measure your own text with `python scripts/benchmark.py --file corpus.txt`; check what could go wrong on it with `scripts/robustness.py`.
 

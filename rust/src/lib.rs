@@ -17,6 +17,7 @@ pub mod verbal;
 use engine::{Config, Engine};
 use std::ffi::{c_char, CStr};
 use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 use types::Lang;
 use unicode_normalization::{is_nfc, UnicodeNormalization};
@@ -159,5 +160,114 @@ pub unsafe extern "C" fn dgn_tag(engine: *const Engine, text: *const u8, n: usiz
     match result {
         Ok(Some(s)) => write_out(out, cap, out_len, &s),
         _ => DGN_BAIL,
+    }
+}
+
+/// The results of `dgn_normalize_batch`: one concatenated output, `n + 1` offsets into it and one status byte per text.
+pub struct Batch {
+    data: Vec<u8>,
+    offsets: Vec<u64>,
+    status: Vec<u8>,
+}
+
+fn normalize_one(engine: &Engine, bytes: &[u8]) -> Option<String> {
+    catch_unwind(AssertUnwindSafe(|| {
+        let s = std::str::from_utf8(bytes).ok()?;
+        let prepared = prepare(s)?;
+        engine.normalize(&prepared).ok()
+    }))
+    .ok()
+    .flatten()
+}
+
+/// `G2P.normalize` for `n` texts at once, on `threads` threads (0 or 1: this thread). The texts are `blob[offsets[i]..offsets[i+1]]`.
+/// Returns a `Batch` to read with the `dgn_batch_*` functions and free with `dgn_batch_free`; never NULL for valid input.
+///
+/// # Safety
+/// `blob` points to `offsets[n]` bytes and `offsets` to `n + 1` values; `engine` is from `dgn_open`.
+#[no_mangle]
+pub unsafe extern "C" fn dgn_normalize_batch(engine: *const Engine, blob: *const u8, offsets: *const u64, n: usize, threads: usize) -> *mut Batch {
+    let engine = &*engine;
+    let offsets = std::slice::from_raw_parts(offsets, n + 1);
+    let blob = std::slice::from_raw_parts(blob, offsets[n] as usize);
+    let text = |i: usize| &blob[offsets[i] as usize..offsets[i + 1] as usize];
+    let mut results: Vec<Option<String>> = vec![None; n];
+    let threads = threads.clamp(1, n.max(1));
+    if threads == 1 {
+        for (i, slot) in results.iter_mut().enumerate() {
+            *slot = normalize_one(engine, text(i));
+        }
+    } else {
+        // threads take small runs of texts in turn, so a slow text does not leave the others idle
+        const RUN: usize = 32;
+        let next = AtomicUsize::new(0);
+        let parts: Vec<Vec<(usize, Option<String>)>> = std::thread::scope(|scope| {
+            let handles: Vec<_> = (0..threads)
+                .map(|_| {
+                    scope.spawn(|| {
+                        let mut mine = Vec::new();
+                        loop {
+                            let start = next.fetch_add(RUN, Ordering::Relaxed);
+                            if start >= n {
+                                break;
+                            }
+                            for i in start..(start + RUN).min(n) {
+                                mine.push((i, normalize_one(engine, text(i))));
+                            }
+                        }
+                        mine
+                    })
+                })
+                .collect();
+            handles.into_iter().map(|h| h.join().unwrap_or_default()).collect()
+        });
+        for part in parts {
+            for (i, r) in part {
+                results[i] = r;
+            }
+        }
+    }
+    let mut batch = Batch { data: Vec::new(), offsets: Vec::with_capacity(n + 1), status: Vec::with_capacity(n) };
+    batch.offsets.push(0);
+    for r in &results {
+        match r {
+            Some(s) => {
+                batch.data.extend_from_slice(s.as_bytes());
+                batch.status.push(DGN_OK as u8);
+            }
+            None => batch.status.push(DGN_BAIL as u8),
+        }
+        batch.offsets.push(batch.data.len() as u64);
+    }
+    Box::into_raw(Box::new(batch))
+}
+
+/// # Safety
+/// `batch` comes from `dgn_normalize_batch`; the returned pointers live until `dgn_batch_free`.
+#[no_mangle]
+pub unsafe extern "C" fn dgn_batch_data(batch: *const Batch) -> *const u8 {
+    (*batch).data.as_ptr()
+}
+
+/// # Safety
+/// As for `dgn_batch_data`.
+#[no_mangle]
+pub unsafe extern "C" fn dgn_batch_offsets(batch: *const Batch) -> *const u64 {
+    (*batch).offsets.as_ptr()
+}
+
+/// # Safety
+/// As for `dgn_batch_data`.
+#[no_mangle]
+pub unsafe extern "C" fn dgn_batch_status(batch: *const Batch) -> *const u8 {
+    (*batch).status.as_ptr()
+}
+
+/// # Safety
+/// `batch` comes from `dgn_normalize_batch` and is not used afterwards.
+#[no_mangle]
+pub unsafe extern "C" fn dgn_batch_free(batch: *mut Batch) {
+    if !batch.is_null() {
+        drop(Box::from_raw(batch));
     }
 }

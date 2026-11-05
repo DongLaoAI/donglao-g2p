@@ -17,8 +17,8 @@ các từ xung quanh, xác định ngôn ngữ của từng từ, và trả về
 - **Song ngữ và văn bản pha trộn.** Tiếng Việt, tiếng Anh và câu trộn cả hai trong một lần gọi.
 - **Hai nửa độc lập.** `normalize` (nặng: nhận dạng mẫu, xác định ngôn ngữ, đọc số thành chữ) và `convert` (chỉ tra bảng), nên có thể
   chuẩn hóa một lần rồi chuyển đổi nhiều lần, hoặc chạy hai nửa trên hai máy khác nhau.
-- **Nhanh.** Lõi C và Rust tùy chọn, xử lý danh sách song song bằng `workers=`: khoảng 30.000 văn bản/giây trên một lõi CPU và khoảng
-  150.000 văn bản/giây trên 48 lõi với các dòng web tiếng Việt ([docs/SPEED.md](docs/SPEED.md)). Kết quả giống hệt khi có và không có lõi.
+- **Nhanh.** Lõi C và Rust tùy chọn, xử lý danh sách song song bằng `workers=`: khoảng 45.000 văn bản/giây trên một lõi CPU và khoảng
+  180.000 văn bản/giây trên 48 lõi với các dòng web tiếng Việt ([docs/SPEED.md](docs/SPEED.md)). Kết quả giống hệt khi có và không có lõi.
 - **Dự đoán được.** Bộ âm vị đóng, không bao giờ có chữ số, mỗi token có nguồn gốc, kết quả xác định, chuỗi phiên bản định danh dữ liệu và tùy chọn.
 - **Không bắt buộc phụ thuộc nào.** PyTorch chỉ cần cho mô hình tiếng Anh tùy chọn (từ ngoài từ điển).
 

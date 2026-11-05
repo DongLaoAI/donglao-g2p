@@ -29,3 +29,21 @@ Each change was checked to leave the output identical (see `docs/DESIGN.md`). Th
 ## With the Rust first half
 
 20,000 Vietnamese web lines, one process: `phones` about 30,000 texts/s with the Rust core against about 10,900 without; with `workers=0` (48 cores) about 153,000 texts/s. FineWeb sentences (60,000) behave the same. Output is identical either way (checked on 133,411 texts).
+
+## Batches and native threads
+
+`normalize(list)` hands the whole list to the Rust core in one call (`dgn_normalize_batch`): one `ctypes` call instead of one per text, and
+`workers=n` means `n` native threads instead of processes (the core does not hold the GIL, nothing is forked or pickled, so it also
+works where `fork` does not). 20,000 Vietnamese web lines, texts per second, same session, shared machine:
+
+| | before | after |
+|---|---|---|
+| `normalize`, one text per call | ~72,000 | |
+| `normalize(list)`, 1 thread | | ~85,000 |
+| `normalize(list, workers=4)` | | ~210,000 |
+| `normalize(list, workers=0)` (48 threads) | | ~266,000 |
+| `phones(list)`, one process | ~37,000 | ~45,000 |
+| `phones(list, workers=0)` | ~153,000 | ~183,000 |
+
+`phones` is now limited by the second half: one `ctypes` call per text into the C core and the Python glue around it. Output was checked
+identical to the Python code on 6,000 Vietnamese, 6,000 English and the 8,741 mixed texts, for 1, 2, 4, 5 and every thread.

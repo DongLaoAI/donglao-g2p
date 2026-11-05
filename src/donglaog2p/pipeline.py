@@ -71,6 +71,8 @@ _CONVERT = re.compile(
 
 def _run_chunk(job):
     method, chunk, marks = job
+    if _ACTIVE._rs is not None and method == "phones":
+        return _ACTIVE._batch(method, chunk, marks, 1)
     function = getattr(_ACTIVE, method)
     return [function(text, **marks) for text in chunk]
 
@@ -313,6 +315,11 @@ class G2P:
         # A process costs a fork and its share of the pickling: give each at least _MIN_PER_WORKER texts.
         workers = min(workers or 1, max(1, len(texts) // _MIN_PER_WORKER))
         chunk = max(_MIN_CHUNK, -(-len(texts) // (workers * 4)))
+        if self._rs is not None and method in ("normalize", "phones"):
+            if method == "normalize":  # native threads, no processes: the Rust core does not hold the GIL
+                return self._batch(method, texts, marks, workers)
+            if workers == 1:
+                return self._batch(method, texts, marks, 1)
         if workers == 1:
             return [getattr(self, method)(t, **marks) for t in texts]
         if "fork" not in multiprocessing.get_all_start_methods():
@@ -323,6 +330,20 @@ class G2P:
         with multiprocessing.get_context("fork").Pool(min(workers, len(jobs))) as pool:
             parts = pool.map(_run_chunk, jobs, chunksize=1)
         return [item for part in parts for item in part]
+
+    def _batch(self, method: str, texts: List[str], marks: dict, threads: int) -> list:
+        """`normalize` or `phones` over a list with the Rust core reading all the first halves in one call (on `threads` threads);
+        the texts it hands back are read by the Python code, so the results are the same as one by one."""
+        tagged = self._rs.normalize_many(texts, threads)
+        if method == "normalize":
+            return [done if done is not None else self._serialize(self._words(t)[0]) for t, done in zip(texts, tagged)]
+        out = []
+        for t, done in zip(texts, tagged):
+            if done is None:
+                done = self._serialize(self._words(t)[0])
+            result = self._convert_native(done, marks) if self._native is not None else None
+            out.append(result if result is not None else self.phonemize(t).to_string(**marks))
+        return out
 
     def _words(self, text: str) -> Tuple[List[Word], str, Tuple[str, ...]]:
         """The first half: `(words to read, text after NFC, characters not read)`."""

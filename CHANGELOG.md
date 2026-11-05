@@ -16,5 +16,9 @@ First public release.
 - User lexicon, table overrides, explicit `<en>`, `<vi>`, `<spell>`, `<sub>`, `<phoneme>` tags.
 - Command line: `python -m donglaog2p`.
 
+### Changed
+- `normalize(list)` runs a whole list in one Rust call on native threads (`workers=` = threads, no fork, no GIL); `phones(list)` reads the
+  first halves in one call. Single-process `phones` 37k to 45k texts/s, `workers=0` 153k to 183k on the same machine and data.
+
 ### Known limits
 - One Vietnamese dialect (Hanoi); the English out-of-dictionary model is not shipped untrained; see README.

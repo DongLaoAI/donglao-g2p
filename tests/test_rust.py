@@ -95,3 +95,21 @@ def test_patterns_file_is_current():
     root = Path(__file__).parent.parent
     done = subprocess.run([sys.executable, str(root / "scripts" / "gen_rust_patterns.py"), "--check"], capture_output=True, text=True)
     assert done.returncode == 0, done.stdout + done.stderr
+
+
+def test_batches_agree_with_one_by_one_on_any_number_of_threads(pair):
+    rust, python = pair
+    texts = list(SENTENCES) * 8 + EXTRA + ["Привет мир", "a <sub alias='x'>y</sub>", "a\ud800b", "😀"]
+    want = [python.normalize(t) for t in texts]
+    for workers in (None, 1, 2, 5, 0):
+        assert rust.normalize(texts, workers=workers) == want, workers
+    assert rust.phones(texts) == [python.phones(t) for t in texts]
+    assert rust.phones(texts, workers=2) == [python.phones(t) for t in texts]
+
+
+def test_batch_edge_cases(pair):
+    rust, python = pair
+    assert rust.normalize([]) == [] and rust.phones([]) == []
+    assert rust.normalize([""]) == python.normalize([""])
+    assert rust._rs.normalize_many(["a\ud800b", "xin chào"])[0] is None
+    assert rust._rs.normalize_many(["xin chào"] * 100, threads=8) == [python.normalize("xin chào")] * 100

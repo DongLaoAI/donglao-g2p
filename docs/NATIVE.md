@@ -5,6 +5,10 @@ source checkout, `python -m donglaog2p.native build` builds them (the Rust core 
 
 ## Rust core (first half)
 
+Besides `dgn_normalize` (one text), `dgn_normalize_batch` reads a whole list in one call on `threads` native threads and returns a `Batch`
+read with `dgn_batch_*` (see `rust/src/lib.rs`); `G2P.normalize(list, workers=n)` uses it. The engine is shared read-only between threads.
+
+
 `normalize` (tagger, language detection, verbalisers) exists in Rust too (`rust/`, crate `dgnorm`). `python -m donglaog2p.native build`
 builds it as well when `cargo` is installed (`--no-rust` skips it); the library goes to `_native_build/libdgnorm.so` with a
 fingerprint of the Rust sources, `rust/patterns.tsv` and the Python files they mirror. `G2P(native="auto")` uses it when the
