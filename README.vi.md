@@ -57,6 +57,15 @@ python -m donglaog2p --normalize "Giá 100.000đ ngày 5/10"
 cat lines.txt | python -m donglaog2p --workers 0 > phones.txt
 ```
 
+## Lõi native (Rust và C)
+
+- **Rust** chạy nửa thứ nhất (`normalize`), **C** chạy nửa thứ hai (`convert`) trên từ điển nhị phân ánh xạ vào bộ nhớ. Cả hai tùy chọn,
+  và luôn cho kết quả giống hệt mã Python (mã Python là bản chuẩn và là phương án dự phòng).
+- Văn bản có ký tự lõi không đọc giống Python (chữ Cyrillic, dấu rời, thẻ `<sub>`/`<phoneme>`, từ điển người dùng, khôi phục dấu) tự chuyển
+  sang Python. Bản dựng cũ so với mã nguồn bị phát hiện qua dấu vân tay và bị bỏ qua.
+- Từ mã nguồn: `python -m donglaog2p.native build` (cần `cc`, và `cargo` nếu muốn lõi Rust); `python -m donglaog2p.native info` cho biết lõi nào dùng được.
+  `G2P.native_status` cho biết lõi nào đang chạy, `native=False` tắt chúng. Chi tiết: [docs/NATIVE.md](docs/NATIVE.md).
+
 ## Bảo đảm của đầu ra
 
 - **Bộ ký hiệu đóng.** Mọi âm vị là một token của `donglaog2p.VOCAB`.

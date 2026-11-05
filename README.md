@@ -11,100 +11,105 @@
 
 <p align="center"><b>English</b> · <a href="README.vi.md">Tiếng Việt</a></p>
 
-**donglaog2p** turns Vietnamese, English and mixed text into phonemes, as the front-end of a text-to-speech model. It reads numbers,
+**donglaog2p** turns Vietnamese, English and mixed text into phonemes, as the front-end of a text-to-speech (TTS) model. It says numbers,
 dates, money, units, phone numbers, URLs and acronyms in the language around them, decides the language of every word, and returns
-a closed vocabulary of phoneme tokens.
+phoneme tokens from a closed vocabulary.
 
-- **Bilingual and mixed text.** Vietnamese, English, and code-switched sentences in one call.
-- **Two independent halves.** `normalize` (heavy: patterns, language detection, saying numbers) and `convert` (lookups only),
-  so you can normalise once and convert many times, or run them on different machines.
-- **Fast.** Optional C and Rust cores, parallel lists with `workers=`: about 30,000 texts/s on one core and about 150,000 texts/s on 48 cores
-  for Vietnamese web lines ([docs/SPEED.md](docs/SPEED.md)). Output is identical with and without the cores.
-- **Predictable.** Closed vocabulary, no digits ever, per-token provenance, deterministic output, a version string that identifies the data and options.
-- **No required dependencies.** PyTorch is needed only for the optional English OOV model.
+| | |
+|---|---|
+| **Bilingual** | Vietnamese, English and code-switched sentences in one call |
+| **Two independent halves** | `normalize` (patterns, language detection, numbers in words) and `convert` (lookups only) can run apart |
+| **Fast** | optional **Rust** (first half) and **C** (second half) cores: about 30,000 texts/s on one core, about 150,000 texts/s on 48 cores |
+| **Same answer everywhere** | the cores give byte-identical output to the Python code, which is the reference and the fallback |
+| **Predictable** | closed vocabulary, never a digit, per-token source and span, deterministic, a `version` string for your data |
+| **No required dependencies** | PyTorch only for the optional English out-of-dictionary model |
 
 ## Install
 
 ```bash
-pip install donglaog2p
+pip install donglaog2p            # Linux wheels contain the Rust and C cores
+pip install "donglaog2p[model]"   # + PyTorch, only to train or use the English OOV model
 ```
 
-Linux wheels include the C and Rust cores. Other platforms, or a build with no compiler, use the pure-Python code, which gives the same
-answers more slowly. From a source checkout: `pip install -e .`, then `python -m donglaog2p.native build` to build the cores
-([docs/NATIVE.md](docs/NATIVE.md)). Python 3.10 or newer.
+Python 3.10+. Other platforms, or a source install with no compiler, use the pure-Python code: same output, slower.
+
+From a source checkout (a C compiler `cc` and, for the Rust core, `cargo` are optional):
+
+```bash
+git clone https://github.com/DongLaoAI/donglaog2p && cd donglaog2p
+pip install -e .[test]
+python -m donglaog2p.native build        # builds the C core and, when cargo exists, the Rust core
+python -m donglaog2p.native info         # which cores are usable, or why not
+```
 
 ## Quick start
 
 ```python
 from donglaog2p import G2P
 
-g2p = G2P(user_lexicon="brands.tsv")          # user lexicon optional
+g2p = G2P()
 
-# one text, one call: a result with tokens, languages, sources and spans
-result = g2p.phonemize("Mã OTP của bạn là 123456, hiệu lực đến 10:30.")
-result.to_string()      # "m aː ˧ˀ˥ | ɔ ˧ | t e ˧ | p e ˧ | k uə ˧˩˧ | ..."   phoneme tokens, `|` between words
-result.normalized()     # "Mã O T P của bạn là một trăm hai mươi ba nghìn ..."  the words as they were read
-result.guessed()        # tokens whose phonemes were not looked up (candidates for the user lexicon)
-result.version          # "0.0.1+<hash>": store it next to the data you generate
+r = g2p.phonemize("Mã OTP của bạn là 123456, hiệu lực đến 10:30.")
+r.to_string()     # "m aː ˧ˀ˥ | ɔ ˧ | t e ˧ | p e ˧ | k uə ˧˩˧ | ɓ aː n ˨˩ˀ | ..."   `|` between words
+r.normalized()    # "Mã O T P của bạn là một trăm hai mươi ba nghìn bốn trăm năm mươi sáu hiệu lực đến mười giờ ba mươi phút"
+r.guessed()       # tokens whose phonemes were not looked up: candidates for your lexicon
+r.version         # "0.0.1+<hash>": store it next to the data you generate
 
-# many texts: strings in, strings out, over several processes
-g2p.phones(texts)                      # one process
-g2p.phones(texts, workers=0)           # every core
+g2p.phones("Xin chào")                      # "s i n ˧ | tɕ aː w ˨˩"
+g2p.phones(texts)                           # many texts, one process
+g2p.phones(texts, workers=0)                # many texts, every core
 
-# or the two halves apart
-tagged = g2p.normalize(texts, workers=0)   # "Tôi muốn <en>go to the market</en> vào ngày ba mươi mốt tháng ..."
-g2p.convert(tagged, workers=0)             # the phoneme strings; no pattern matching, no language detection
+tagged = g2p.normalize("Tôi muốn go to the market lúc 3:30 pm.")
+# "Tôi muốn <en>go to the market</en> lúc ba giờ ba mươi phút chiều."
+g2p.convert(tagged)                         # the second half only; convert(normalize(x)) == phones(x)
 ```
+
+Command line:
 
 ```bash
 python -m donglaog2p "Tôi muốn go to the market lúc 3:30 pm." --lang-marks
-python -m donglaog2p --normalize "Giá 100.000đ ngày 5/10"            # the first half only
-python -m donglaog2p --convert "xin chào <en>hello</en>"               # the second half only
-python -m donglaog2p --explain "Gọi 0912 345 678"                       # token, language, source, phonemes
-cat lines.txt | python -m donglaog2p --workers 0 > phones.txt           # many lines, every core
-python scripts/benchmark.py --file corpus.txt --limit 20000             # speed on your text
-python scripts/robustness.py --file corpus.txt --limit 20000            # what could go wrong on your text
-python -m pytest                                                       # the tests (pip install -e .[test])
+python -m donglaog2p --normalize "Giá 100.000đ ngày 5/10"           # first half only
+python -m donglaog2p --convert "xin chào <en>hello</en>"            # second half only
+python -m donglaog2p --explain "Gọi 0912 345 678"                   # token, language, source, phonemes
+cat lines.txt | python -m donglaog2p --workers 0 > phones.txt       # many lines, every core
 ```
 
-Requirements: Python 3.10+ and nothing else; `workers=` needs the `fork` start method (Linux, and macOS if configured for it).
+## How it works
 
-## Two halves
+```
+text -> NFC -> tagger -> language detection -> verbalisers -> normalised text   (normalize: Rust or Python)
+                                                                   |
+                          phoneme stream <- lookups only <---------+            (convert: C or Python)
+```
 
-`normalize(text)` is the heavy half: it finds numbers, dates, money, units, phone numbers, URLs, abbreviations and acronyms,
-decides the language of every word, and says them all in words. Its output is plain text in which the words of the non-default
-language are wrapped in `<en>...</en>` (Vietnamese is the unmarked language; with `default_lang="en"` it is `<vi>...</vi>`),
-spelled words are `<spell>OTP</spell>` and words with hand-given phonemes are `<phoneme ph="...">word</phoneme>`.
-
-`convert(text)` is the fast half: it reads such text word by word with lookups only (Vietnamese syllable rules, the English
-dictionary, the user lexicon). Untagged words are read in `default_lang`; nothing is detected, so text that was not normalised
-(or tagged by hand) is read as that language, and digits and symbols in it are spelled or dropped. `convert(normalize(x))`
-is meant to be exactly `phones(x)`: a test checks it on a set of mixed sentences with either default language, and it also held
-on 8,741 real and mixed sentences (web text, LibriTTS, hand-written cases) when checked once.
+- **`normalize`**: finds numbers, dates, times, money, units, phone numbers, URLs, abbreviations and acronyms, decides the language of
+  every word, and writes everything in words. Words of the non-default language are wrapped in `<en>...</en>`, spelled words in
+  `<spell>OTP</spell>`, hand-given phonemes in `<phoneme ph="...">word</phoneme>`.
+- **`convert`**: reads that text word by word with lookups only (Vietnamese syllable rules, the English dictionary, your lexicon). It
+  detects nothing, so untagged text is read in `default_lang`.
+- **Native cores** ([docs/NATIVE.md](docs/NATIVE.md)). The Rust core runs `normalize` and the C core runs `convert` over a memory-mapped
+  binary dictionary. Text they do not read exactly as Python does (other scripts, decomposed accents, `<sub>`/`<phoneme>` tags, a user
+  lexicon, accent restoration) goes to the Python code, so the answer never changes. A stale build is detected by fingerprint and
+  ignored. `G2P.native_status` shows what is in use; `native=False` turns them off.
 
 ## What the output guarantees
 
-- **A closed vocabulary.** Every phoneme is one token of `donglaog2p.VOCAB`; `check(tokens)` lists anything else (always empty).
-- **No digits, ever.** Numbers are said before they reach the phonemes, and Vietnamese tones are six dedicated tokens
-  (`˧ ˨˩ ˧˥ ˧˩˧ ˧ˀ˥ ˨˩ˀ`: ngang, huyền, sắc, hỏi, ngã, nặng), so a tone can never be mistaken for a number.
-- **Structure.** `|` separates the words of the input (whitespace, not linguistic words: Vietnamese is not segmented), `·`
-  separates syllables when asked, punctuation is `, . ? !` and never touches a `|`. English stress is `ˈ ˌ` at the start of the syllable.
+- **A closed vocabulary.** Every phoneme is a token of `donglaog2p.VOCAB`; `check(tokens)` lists anything else (always empty).
+- **No digits, ever.** Numbers are said before the phonemes, and the six Vietnamese tones are dedicated tokens
+  (`˧ ˨˩ ˧˥ ˧˩˧ ˧ˀ˥ ˨˩ˀ`), so a tone is never mistaken for a number.
+- **Structure.** `|` separates the words of the input, `·` separates syllables when asked, punctuation is `, . ? !`.
+  English stress is `ˈ ˌ` at the start of the syllable.
 - **Provenance.** Each token has a `source` (`user`, `lexicon`, `inflection`, `segment`, `model`, `rule`, `spell`, `fallback`,
-  `explicit`) and a `span` into `result.text` (the input after Unicode NFC).
-- **Nothing disappears silently.** Characters no rule reads are returned in `result.dropped`.
-- **Deterministic.** Same input and same configuration, same output (also across processes and with caches warm or cold);
-  `version` identifies the dictionary, tables, user lexicon, model and options.
+  `explicit`) and a `span` into `result.text`. Characters no rule reads are returned in `result.dropped`: nothing disappears silently.
+- **Deterministic.** Same input and configuration, same output, also across processes.
 
-## Input
-
-Plain text. Numbers, dates, times, money, percentages, units, phone numbers, URLs, e-mail, ordinals, fractions, ranges, codes,
-abbreviations and acronyms are read in the language of the words around them. Explicit tags win over everything:
+## Tags in the input
 
 ```
 <en>go to the market</en>   <vi>go</vi>       force the language of the enclosed words
 <spell>OTP</spell>                              letter by letter
 <sub alias="ô tê pê">OTP</sub>                  read the alias
-<phoneme ph="k a ˧">ca</phoneme>                phoneme tokens by hand (validated against the vocabulary)
+<phoneme ph="k a ˧">ca</phoneme>                phoneme tokens by hand (checked against the vocabulary)
 ```
 
 ## User lexicon
@@ -113,69 +118,65 @@ For brands, names and in-house terms; it overrides everything. One entry per lin
 
 ```
 skyphone	en	ipa	s k aɪ · f oʊ n       # vocabulary tokens, "·" between syllables
-kaiser	en	arpa	K AY1 Z ER0                 # ARPAbet with stress
-northwind	any	alias	north wind       # read this instead; goes through language detection again
-zns	any	spell                               # letter by letter, in the language around it
+kaiser	en	arpa	K AY1 Z ER0            # ARPAbet with stress
+northwind	any	alias	north wind         # read this instead; goes through language detection again
+zns	any	spell                          # letter by letter, in the language around it
 ```
 
-`lang` is `vi`, `en` or `any` (the language of the neighbouring words). Bad entries raise at load time. How a brand should be read
-(Vietnamese or English) is a decision for whoever owns the brand; the package ships no brand entries.
-
-## Tables
-
-Abbreviations, units, letter names, acronym policy and English function words are TSV files in `src/donglaog2p/data`. Pass
-`tables_dir=` with files of the same relative path (`vi/abbreviations.tsv`, `acronyms.tsv`...) to add or override entries without
-touching the package. Single-letter units are case-sensitive (`A V W` upper, `m g l s` lower).
-
-## English words the dictionary cannot read
-
-Order: user lexicon, dictionary (CMUdict), regular inflection (`-s -ed -ing -ly -er -est`), compound of dictionary words,
-learned model, letter names. Until the model is trained the last two steps are just the letter-name fallback, which is what the
-`fallback` source flags. Train it (a 5.6M-parameter Transformer; the script prints progress and the dev word and phoneme error
-rates, and its training time has not been measured here):
-
-```bash
-python -m donglaog2p.en.train_g2p --out src/donglaog2p/data/en/g2p.pt --steps 12000 --device cuda
-```
-
-`G2P()` loads `src/donglaog2p/data/en/g2p.pt` when it exists (or pass `en_model=path`; `en_model=None` disables it).
+`lang` is `vi`, `en` or `any` (the language of the neighbouring words). A bad entry raises at load time. The package ships no brand entries.
+`G2P(user_lexicon="brands.tsv")`. Abbreviations, units, letter names and the acronym policy are TSV tables in `src/donglaog2p/data`; pass
+`tables_dir=` with files of the same relative path to add or override entries.
 
 ## Options
 
 | `G2P(...)` | |
 |---|---|
-| `default_lang="vi"` | language when nothing in the text says otherwise (`"en"` for English-first) |
+| `default_lang="vi"` | language when the text does not say (`"en"` for English-first text) |
 | `numbers="north"` | `"south"`: "linh" and "ngàn" instead of "lẻ" and "nghìn" |
-| `glottal_onset=False` | emit `ʔ` before vowel-initial Vietnamese syllables |
-| `switch_cost=2.0` | price of a language switch in language detection (higher: longer runs) |
-| `user_lexicon`, `tables_dir`, `en_model`, `model_device` | see above |
+| `native="auto"` | `True` insists on the native cores, `False` never uses them, a path names another build |
+| `glottal_onset=False` | emit `ʔ` before vowel-initial Vietnamese syllables (needs `build --glottal`) |
+| `switch_cost=2.0` | price of a language switch in detection (higher: longer runs) |
+| `restore_accents=False` | restore accents of toneless Vietnamese; you must train a model ([docs](docs/ACCENT_RESTORATION.md)) |
+| `user_lexicon`, `tables_dir`, `en_model`, `model_device` | see above and below |
 
-`phones`, `normalize`, `convert` and `phonemize_batch` take `workers=None` (here), `0` (every core) or `n` (at most `n`; a process is
-worth about 250 texts, so short lists use fewer).
+`phones`, `normalize`, `convert` and `phonemize_batch` take `workers=None` (this process), `0` (every core) or `n`; a process is worth about
+250 texts, so short lists use fewer. `workers` needs the `fork` start method (Linux, and macOS if configured for it).
+
+**English words the dictionary cannot read** go through: user lexicon, CMU dictionary, regular inflection (`-s -ed -ing -ly -er -est`),
+compounds, a learned model, letter names. The model is not shipped; until you train one the last two steps are the letter-name
+fallback, flagged `fallback`. To train (about 5.6M parameters; needs PyTorch):
+`python -m donglaog2p.en.train_g2p --out src/donglaog2p/data/en/g2p.pt --steps 12000 --device cuda`.
+
+## Speed
+
+Vietnamese web lines (26 words), texts per second, one process; measured on a shared machine, see [docs/SPEED.md](docs/SPEED.md):
+
+| `phones` | Python only | Rust + C cores |
+|---|---|---|
+| one process | ~10,900 | ~30,000 |
+| `workers=0` on 48 cores | ~105,000 | ~153,000 |
+
+Measure your own text with `python scripts/benchmark.py --file corpus.txt`; check what could go wrong on it with `scripts/robustness.py`.
 
 ## Known limits
 
-- Vietnamese is one dialect (Hanoi, consistently: `r`, `d`, `gi` are `z`; `tr`, `ch` are `tɕ`). The dialect is a data object
-  (`vi.syllable.Dialect`); a southern table needs a native speaker's review and is not included.
-- Accent-free Vietnamese ("toi muon mua ve") is recognised and read. Without `restore_accents` every syllable is level (or sắc
-  after p/t/c/ch); with it the accents are restored first, at about 92% of syllables right on text like the training text and less
-  elsewhere (see [docs/ACCENT_RESTORATION.md](docs/ACCENT_RESTORATION.md)).
-- Language detection is rule-based and was checked on hand-picked sentences, not on a labelled set. An ambiguous word follows its
-  neighbours; use `<en>`/`<vi>` when it matters.
-- Heteronyms (about 35 words such as `live`, `read`, `record`, `polish`) are chosen by neighbouring-word cues, not by a tagger.
-- English names the dictionary lacks are read letter by letter until the model is trained, and are then as good as the model.
-- Nothing here was judged by listening; checks are tests, invariants over real text, and the robustness script.
-
+- One Vietnamese dialect (Hanoi: `r`, `d`, `gi` are `z`; `tr`, `ch` are `tɕ`); a southern table needs a native speaker's review.
+- Toneless Vietnamese ("toi muon mua ve") is read, but every syllable is level unless you use `restore_accents` with a model.
+- Language detection is rule-based and was checked on hand-picked sentences and on FineWeb samples, not on a labelled set; use `<en>`/`<vi>`
+  when it matters.
+- About 80 English heteronyms (`live`, `read`, `record`...) are chosen by neighbouring-word cues, not by a tagger.
+- English names missing from the dictionary are read letter by letter until you train the model.
+- Found on FineWeb samples and not fixed yet: some readings of `½`, `80s`, `24/7`, `100 000` and `4K`; letters that have no letter name
+  (Greek, Cyrillic, small-caps lookalikes) are silent; numbers between two languages take the previous word's language; ALL-CAPS English
+  words (`FOR`) are spelled as acronyms.
+- Nothing here was judged by listening: checks are tests, invariants over real text and the robustness script.
 
 ## More
 
-- [docs/DESIGN.md](docs/DESIGN.md): pipeline, decisions, how it is tested.
-- [docs/NATIVE.md](docs/NATIVE.md): the C and Rust cores, what they decide and what they hand back.
-- [docs/SPEED.md](docs/SPEED.md): measurements and how to repeat them.
-- [docs/ACCENT_RESTORATION.md](docs/ACCENT_RESTORATION.md): `restore_accents`, which needs a model you train.
-- [CONTRIBUTING.md](CONTRIBUTING.md), [CHANGELOG.md](CHANGELOG.md).
+[docs/DESIGN.md](docs/DESIGN.md) (pipeline, decisions, testing) · [docs/NATIVE.md](docs/NATIVE.md) (C and Rust cores) ·
+[docs/SPEED.md](docs/SPEED.md) · [docs/ACCENT_RESTORATION.md](docs/ACCENT_RESTORATION.md) · [CONTRIBUTING.md](CONTRIBUTING.md) ·
+[CHANGELOG.md](CHANGELOG.md)
 
 ## License
 
-Apache License 2.0, see [LICENSE](LICENSE). The English dictionary is the CMU Pronouncing Dictionary (BSD-style licence); see
-[NOTICE](NOTICE).
+Apache License 2.0, see [LICENSE](LICENSE). The English dictionary is the CMU Pronouncing Dictionary (BSD-style licence), see [NOTICE](NOTICE).
