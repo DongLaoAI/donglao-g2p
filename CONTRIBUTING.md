@@ -6,9 +6,9 @@ Thank you for helping. Issues and pull requests are welcome at <https://github.c
 
 ```bash
 git clone https://github.com/DongLaoAI/donglaog2p && cd donglaog2p
-pip install -e .[test]
-python -m donglaog2p.native build        # optional: C core, and the Rust core if `cargo` is installed
-python -m pytest
+pip install -e .[test]                   # or with uv: uv sync
+python -m donglaog2p.native build        # optional: C core, and the Rust core if `cargo` is installed (uv run ... also works)
+python -m pytest                         # or: uv run pytest
 ```
 
 ## Ground rules

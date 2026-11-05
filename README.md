@@ -31,16 +31,27 @@ pip install donglaog2p            # Linux wheels contain the Rust and C cores
 pip install "donglaog2p[model]"   # + PyTorch, only to train or use the English OOV model
 ```
 
+With [uv](https://docs.astral.sh/uv/):
+
+```bash
+uv add donglaog2p                        # in a project (use "donglaog2p[model]" for the English OOV model)
+uv pip install donglaog2p                # into the current environment
+uvx donglaog2p "Xin chào, hello 123"     # run the command line without installing
+```
+
 Python 3.10+. Other platforms, or a source install with no compiler, use the pure-Python code: same output, slower.
 
 From a source checkout (a C compiler `cc` and, for the Rust core, `cargo` are optional):
 
 ```bash
 git clone https://github.com/DongLaoAI/donglaog2p && cd donglaog2p
-pip install -e .[test]
-python -m donglaog2p.native build        # builds the C core and, when cargo exists, the Rust core
+pip install -e .[test]                   # or: uv sync
+python -m donglaog2p.native build        # or: uv run python -m donglaog2p.native build
 python -m donglaog2p.native info         # which cores are usable, or why not
 ```
+
+An editable install (`pip install -e .`, `uv sync`) does not build the cores by itself: run the `native build` step once. A wheel or
+`pip install .` builds them for you when `cc` is available (and `cargo` for the Rust core).
 
 ## Quick start
 

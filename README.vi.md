@@ -28,8 +28,16 @@ các từ xung quanh, xác định ngôn ngữ của từng từ, và trả về
 pip install donglaog2p
 ```
 
+Hoặc với [uv](https://docs.astral.sh/uv/):
+
+```bash
+uv add donglaog2p                        # trong một dự án
+uv pip install donglaog2p                # vào môi trường hiện tại
+uvx donglaog2p "Xin chào, hello 123"     # chạy dòng lệnh không cần cài
+```
+
 Bản wheel cho Linux đã kèm lõi C và Rust. Nền tảng khác, hoặc bản dựng không có trình biên dịch, dùng mã Python thuần cho kết quả giống
-nhau nhưng chậm hơn. Từ mã nguồn: `pip install -e .`, rồi `python -m donglaog2p.native build` để dựng các lõi ([docs/NATIVE.md](docs/NATIVE.md)).
+nhau nhưng chậm hơn. Từ mã nguồn: `pip install -e .` (hoặc `uv sync`), rồi `python -m donglaog2p.native build` để dựng các lõi ([docs/NATIVE.md](docs/NATIVE.md)).
 Cần Python 3.10 trở lên.
 
 ## Bắt đầu nhanh

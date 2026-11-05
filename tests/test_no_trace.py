@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 FORBIDDEN = re.compile("|".join([
     "sea" + "[-_ ]?" + "g2p", "pnn" + "bao", "sea" + "_g2p_rs", "vie" + "neu", "SEA" + "P v?[12]",
 ]), re.IGNORECASE)
-SKIP_DIRS = {"__pycache__", ".pytest_cache", ".git", "target"}
+SKIP_DIRS = {"__pycache__", ".pytest_cache", ".git", "target", ".venv"}
 TEXT_SUFFIXES = {".py", ".md", ".txt", ".tsv", ".toml", ".cfg", ".yaml", ".yml", ".json", ".sh", ".c", ".h", ".rs", ".lock", ""}
 GENERATED = "_native_build"  # the compiled core and the binary dictionary: built from the sources here, checked below
 

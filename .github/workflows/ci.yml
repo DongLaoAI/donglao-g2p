@@ -40,3 +40,15 @@ jobs:
           DONGLAOG2P_PURE: "1"
       - name: Tests
         run: python -m pytest -q
+
+  uv:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Sync, build the cores, test
+        run: |
+          uv sync
+          uv run python -m donglaog2p.native build
+          uv run pytest -q

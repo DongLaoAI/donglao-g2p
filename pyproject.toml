@@ -32,6 +32,9 @@ dependencies = []
 model = ["torch"]
 test = ["pytest"]
 
+[dependency-groups]
+dev = ["pytest"]
+
 [project.urls]
 Homepage = "https://github.com/DongLaoAI/donglaog2p"
 Issues = "https://github.com/DongLaoAI/donglaog2p/issues"
