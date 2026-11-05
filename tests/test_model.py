@@ -1,8 +1,10 @@
 import sys
 from pathlib import Path
 
-import torch
-from torch import nn
+import pytest
+
+torch = pytest.importorskip("torch", reason="the English OOV model needs PyTorch (pip install donglaog2p[model])")
+nn = torch.nn
 
 from donglaog2p import G2P
 from donglaog2p.en import train_g2p
