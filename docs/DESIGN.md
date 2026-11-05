@@ -104,45 +104,12 @@ language detection on 24,000 sentences under both default languages and three sw
 
 ## Native core
 
-`donglaog2p/csrc/core.c` is the second half in C (`dgcore.h` is its whole interface: `dg_open`, `dg_close`, `dg_convert`,
-`dg_error`), loaded with `ctypes` (`native.py`), over a binary dictionary written by `dictbuild.py`.
-
-- **Why a table instead of a port of the rules.** The dictionary is *computed by the Python functions that read words*: every
-  English dictionary word that is not a heteronym through `arpabet.to_syllables`, and every spelling of every syllable
-  `vi.syllable.parse` accepts (each tone mark on each vowel in turn, lower-case NFC) through `vi.syllable.phonemize`. The C code
-  decides nothing about pronunciation, it only finds the entry, so it cannot disagree with Python about a word it hits.
-- **Hit or hand back.** Anything that needs context, computation or the Python state is left as a placeholder with its position,
-  language and neighbouring English words: heteronyms, words outside the dictionary (inflection, compounds, the learned model,
-  letter names), `<spell>`, digits, `<phoneme>`. The Python code then reads those with the functions `convert` uses and the
-  results are spliced in. If a handed-back word reads as nothing, or the core refuses the text, the whole text goes down the Python
-  path.
-- **What the scanner promises.** It reproduces the Python scanner for ASCII, Latin letters (U+00C0-U+024F without × and ÷, and
-  U+1E00-U+1EFF, all letters by Python's own `\w`), the apostrophes, the ellipsis and the tags. Anything else, including
-  decomposed accents, non-breaking spaces, other scripts and malformed UTF-8, is refused (`DG_BAIL`) rather than guessed.
-  Lower-casing for the Vietnamese table covers the letters `str.lower()` maps in those blocks; any other character is left as it is,
-  which can only make a lookup fail, never succeed wrongly.
-- **Dictionary format.** Header with a fingerprint, vocabulary table (token ids fit one byte), two index tables sorted by key
-  bytes and a blob of keys and records; `mmap` read-only, binary search, no parsing at start-up (a 4.4 MB file maps in
-  microseconds, and forked workers share its pages). The fingerprint hashes CMUdict and the source of every module whose
-  behaviour the content copies, so editing a rule makes the build stale and `native="auto"` ignores a stale build.
-- **Checked** against the Python path, not only by unit tests: `convert` on every real normalised text of the 8,741 under four
-  mark settings and both default languages, `phones`, and 40,000 random tagged strings built from words, tags, malformed tags,
-  accents, apostrophes, digits, symbols and other scripts (about 150,000 comparisons, no difference, including the cases
-  where both paths raise). The C core was also run under AddressSanitizer and UBSan on 60,000 random byte strings and one very
-  long text. `tests/test_native.py` repeats a smaller version of each (it builds its own core in a temporary directory and is
-  skipped without a C compiler).
-- **Limits.** Reentrant (each `dg_convert` call owns its scratch memory and the Python buffers are per thread; a test calls it
-  from eight threads); it reads little-endian files only (checked at open); a text must fit in 2 GB.
-
-## Rust core (first half)
-
-`rust/` (crate `dgnorm`, C ABI `dgn_open/dgn_close/dgn_error/dgn_normalize`, loaded by `native.NativeNormalizer`) ports the tagger,
-language detection and the verbalisers. The patterns are generated from `segment._PATTERNS` (`scripts/gen_rust_patterns.py`, `--check` in
-the tests) and run with `fancy-regex`; plain words, punctuation and symbols take hand-written paths. Python and Rust disagree about
-Unicode classes, so `text::supported` is an allowlist (ASCII, Latin letters, listed symbols); any other character, `<sub>`,
-`<phoneme>`, numbers above 18 digits or a panic make `dgn_normalize` return "bail" and Python reads the text. A user lexicon or accent
-restoration switches it off. Checked byte for byte against Python on 133,411 texts (sentences, FineWeb, fuzz) under three configurations,
-plus `tests/test_rust.py`. Stale builds are refused by fingerprint (Rust sources, patterns, mirrored Python files).
+An optional Rust library (`rust/`, loaded with `ctypes`) reads both halves; the Python code is the reference and the fallback. See
+[NATIVE.md](NATIVE.md) for what it decides, what it hands back, the dictionary format and the safety notes. The design rules: the
+dictionary is computed by the Python functions that read words (so the core cannot disagree about a word it hits); everything that needs
+context or Python state is handed back with its position and neighbours; any text with characters the core does not read exactly as Python
+does is refused whole; stale builds are refused by fingerprint; and every change is checked byte for byte against Python, not only by unit
+tests.
 
 Not done, and why. **A fast lane for plain sentences** in Python: a guess, not measured, of at most about 1.4 times, and a
 second implementation of the tagger to keep identical.
@@ -164,7 +131,7 @@ pipeline) and the invariants over a mixed set of sentences: closed vocabulary, n
 punctuation never beside `|`. `test_no_trace.py` guards the provenance: no reference to an excluded package anywhere in the project
 and the only bundled lexicon is the CMUdict file recorded in `NOTICE`.
 
-`tests/test_native.py` pins the C core against the Python path. `tests/test_stages.py` pins the two halves, the round trip, the processes and the memos. `scripts/benchmark.py` times each half and
+`tests/test_native.py` and `tests/test_rust.py` pin the Rust core against the Python path. `tests/test_stages.py` pins the two halves, the round trip, the processes and the memos. `scripts/benchmark.py` times each half and
 the whole on any text file. `scripts/robustness.py` runs the front-end over any text file and reports crashes, vocabulary and digit violations, sources
 (looked up versus guessed), characters not read and speed. On 20,000 lines of Vietnamese web text and 5,000 LibriTTS transcripts
 it found and led to the fixes for: letter case in times (`20H`), numeric symbols that are not decimal digits (`²`, `❷`), `_` as a

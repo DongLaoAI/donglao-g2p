@@ -1,11 +1,11 @@
 [package]
-name = "dgnorm"
+name = "dgcore"
 version = "0.1.0"
 edition = "2021"
-description = "Native first half (normalize) of donglaog2p: same behaviour as the Python code, which stays the reference."
+description = "Native core of donglaog2p (normalize and convert): same behaviour as the Python code, which stays the reference."
 
 [lib]
-name = "dgnorm"
+name = "dgcore"
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]

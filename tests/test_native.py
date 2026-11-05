@@ -1,6 +1,5 @@
-"""The C core and its binary dictionary: same answers as the Python code, whatever the input."""
+"""The native (Rust) core and its binary dictionary: same answers as the Python code, whatever the input."""
 import random
-import shutil
 
 import pytest
 
@@ -8,7 +7,7 @@ from donglaog2p import G2P, dictbuild, native
 from donglaog2p.en.lexicon import Lexicon
 from test_pipeline import SENTENCES
 
-pytestmark = pytest.mark.skipif(shutil.which("cc") is None, reason="no C compiler")
+pytestmark = pytest.mark.skipif(native.find_cargo() is None, reason="no cargo (Rust toolchain)")
 
 MARKS = [{}, {"syllable_marks": True, "lang_marks": True}, {"word_marks": False}, {"syllable_marks": True, "word_marks": False}]
 
@@ -97,7 +96,7 @@ def test_convert_equals_python_on_random_tagged_strings(build_dir, default_lang)
         assert outcome(n.convert, text, **marks) == outcome(p.convert, text, **marks), text
 
 
-def test_every_dictionary_word_reads_the_same_in_c_and_python(build_dir, native_g2p, python_g2p):
+def test_every_dictionary_word_reads_the_same_in_rust_and_python(build_dir, native_g2p, python_g2p):
     words = sorted(Lexicon().entries)
     rnd = random.Random(3)
     sample = rnd.sample(words, 4000) + ["live", "read", "lead", "polish", "record", "present", "the", "a"]

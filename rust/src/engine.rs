@@ -1,5 +1,6 @@
 //! The first half of the front-end (mirror of `G2P._words` + `_serialize` without user lexicon, accent restoration or
 //! explicit phonemes): text in, language-tagged normalised text out.
+use crate::dict::Dict;
 use crate::lexicon::Lexicon;
 use crate::lid::Lid;
 use crate::numbers::{Style, NORTH, SOUTH};
@@ -15,10 +16,13 @@ pub struct Config {
     pub default_lang: Lang,
     pub south_numbers: bool,
     pub switch_cost: f64,
+    /// the binary dictionary of the second half (`convert`); without it only `normalize` works
+    pub dict_path: Option<String>,
 }
 
 pub struct Engine {
     pub tagger: Tagger,
+    pub dict: Option<Dict>,
     lexicon: Lexicon,
     lid: Lid,
     verbal: Verbal,
@@ -77,8 +81,13 @@ impl Engine {
             }
             acronyms.insert(k, row[0].clone());
         }
+        let dict = match &cfg.dict_path {
+            Some(path) => Some(Dict::open(path)?),
+            None => None,
+        };
         Ok(Engine {
             tagger: Tagger::new(&units, &abbreviations),
+            dict,
             lexicon,
             lid: Lid::new(function_words, cfg.default_lang, cfg.switch_cost),
             verbal: Verbal { style, vi_abbrev, vi_units, vi_unit_names, en_abbrev, en_units, en_unit_names },

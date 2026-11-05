@@ -1,5 +1,4 @@
 include LICENSE NOTICE README.md README.vi.md CHANGELOG.md
-recursive-include src/donglaog2p/csrc *.c *.h
 recursive-include src/donglaog2p/data *
 exclude src/donglaog2p/data/vi/restore.tsv.gz
 recursive-include rust Cargo.toml Cargo.lock patterns.tsv *.rs

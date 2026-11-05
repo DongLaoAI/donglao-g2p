@@ -20,7 +20,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - name: Install
         run: pip install -e .[test]
-      - name: Build the C and Rust cores
+      - name: Build the Rust core
         run: python -m donglaog2p.native build
       - name: Rust patterns are current
         run: python scripts/gen_rust_patterns.py --check

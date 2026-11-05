@@ -9,11 +9,12 @@ from pathlib import Path
 import pytest
 
 from donglaog2p import G2P, native
+from donglaog2p.en.lexicon import Lexicon
 from test_pipeline import SENTENCES
 
 BUILD = native.BUILD_DIR
 pytestmark = pytest.mark.skipif(
-    native.find_cargo() is None or native.usable_normalizer(BUILD) is not None,
+    native.find_cargo() is None or native.usable(BUILD, Lexicon(), False) is not None,
     reason="no Rust build matching the sources (python -m donglaog2p.native build)",
 )
 
@@ -80,15 +81,16 @@ def test_user_lexicon_turns_rust_off(tmp_path):
     lexicon = tmp_path / "u.tsv"
     lexicon.write_text("skyphone\tany\talias\tsky phone\n", encoding="utf-8")
     g = G2P(en_model=None, native=True, user_lexicon=str(lexicon))
-    assert g._rs is None and "off" in g.native_status
+    assert g._rs is None and g._native is not None and "normalize in Python" in g.native_status
     assert g.normalize("dùng SkyPhone") == G2P(en_model=None, native=False, user_lexicon=str(lexicon)).normalize("dùng SkyPhone")
 
 
 def test_stale_build_is_refused(tmp_path):
-    shutil.copy2(BUILD / native.NORM_LIBRARY, tmp_path / native.NORM_LIBRARY)
-    (tmp_path / native.NORM_FINGERPRINT).write_text("old")
-    assert "stale" in native.usable_normalizer(tmp_path)
-    assert "no Rust build" in native.usable_normalizer(tmp_path / "missing")
+    for name in (native.LIBRARY, native.DICTIONARY):
+        shutil.copy2(BUILD / name, tmp_path / name)
+    (tmp_path / native.FINGERPRINT).write_text("old\nold")
+    assert "stale" in native.usable(tmp_path, Lexicon(), False)
+    assert "no build" in native.usable(tmp_path / "missing", Lexicon(), False)
 
 
 def test_patterns_file_is_current():

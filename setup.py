@@ -1,10 +1,9 @@
-"""Build hook: compile the C core, its dictionary and (when `cargo` exists) the Rust core into the wheel.
+"""Build hook: compile the Rust core and write its binary dictionary into the wheel.
 
-Everything has a Python fallback, so a toolchain is optional: `DONGLAOG2P_PURE=1`, a non-Linux platform or no C compiler give a
+Everything has a Python fallback, so a toolchain is optional: `DONGLAOG2P_PURE=1`, a non-Linux platform or no `cargo` give a
 pure-Python wheel (`py3-none-any`); otherwise the wheel is tagged for the platform and carries `_native_build/`.
 """
 import os
-import shutil
 import sys
 from pathlib import Path
 
@@ -21,7 +20,10 @@ ROOT = Path(__file__).resolve().parent
 
 
 def wants_native() -> bool:
-    return not os.environ.get("DONGLAOG2P_PURE") and sys.platform.startswith("linux") and shutil.which(os.environ.get("CC", "cc")) is not None
+    sys.path.insert(0, str(ROOT / "src"))
+    from donglaog2p import native
+
+    return not os.environ.get("DONGLAOG2P_PURE") and sys.platform.startswith("linux") and native.find_cargo() is not None
 
 
 class BinaryDistribution(Distribution):
@@ -38,7 +40,7 @@ class BuildPy(build_py):
         from donglaog2p import native
 
         out = Path(self.build_lib) / "donglaog2p" / native.BUILD_DIR.name
-        native.build(out, compiler=os.environ.get("CC", "cc"), rust=True)
+        native.build(out)
 
 
 cmdclass = {"build_py": BuildPy}

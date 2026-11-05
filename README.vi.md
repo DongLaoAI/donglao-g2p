@@ -17,8 +17,8 @@ các từ xung quanh, xác định ngôn ngữ của từng từ, và trả về
 - **Song ngữ và văn bản pha trộn.** Tiếng Việt, tiếng Anh và câu trộn cả hai trong một lần gọi.
 - **Hai nửa độc lập.** `normalize` (nặng: nhận dạng mẫu, xác định ngôn ngữ, đọc số thành chữ) và `convert` (chỉ tra bảng), nên có thể
   chuẩn hóa một lần rồi chuyển đổi nhiều lần, hoặc chạy hai nửa trên hai máy khác nhau.
-- **Nhanh.** Lõi C và Rust tùy chọn, xử lý danh sách song song bằng `workers=`: khoảng 45.000 văn bản/giây trên một lõi CPU và khoảng
-  180.000 văn bản/giây trên 48 lõi với các dòng web tiếng Việt ([docs/SPEED.md](docs/SPEED.md)). Kết quả giống hệt khi có và không có lõi.
+- **Nhanh.** Lõi Rust tùy chọn, xử lý danh sách song song bằng `workers=`: khoảng 43.000 văn bản/giây trên một lõi CPU và khoảng
+  280.000 văn bản/giây trên 48 lõi với các dòng web tiếng Việt ([docs/SPEED.md](docs/SPEED.md)). Kết quả giống hệt khi có và không có lõi.
 - **Dự đoán được.** Bộ âm vị đóng, không bao giờ có chữ số, mỗi token có nguồn gốc, kết quả xác định, chuỗi phiên bản định danh dữ liệu và tùy chọn.
 - **Không bắt buộc phụ thuộc nào.** PyTorch chỉ cần cho mô hình tiếng Anh tùy chọn (từ ngoài từ điển).
 
@@ -36,8 +36,8 @@ uv pip install donglaog2p                # vào môi trường hiện tại
 uvx donglaog2p "Xin chào, hello 123"     # chạy dòng lệnh không cần cài
 ```
 
-Bản wheel cho Linux đã kèm lõi C và Rust. Nền tảng khác, hoặc bản dựng không có trình biên dịch, dùng mã Python thuần cho kết quả giống
-nhau nhưng chậm hơn. Từ mã nguồn: `pip install -e .` (hoặc `uv sync`), rồi `python -m donglaog2p.native build` để dựng các lõi ([docs/NATIVE.md](docs/NATIVE.md)).
+Bản wheel cho Linux đã kèm lõi Rust. Nền tảng khác, hoặc bản dựng không có trình biên dịch, dùng mã Python thuần cho kết quả giống
+nhau nhưng chậm hơn. Từ mã nguồn: `pip install -e .` (hoặc `uv sync`), rồi `python -m donglaog2p.native build` để dựng lõi ([docs/NATIVE.md](docs/NATIVE.md)).
 Cần Python 3.10 trở lên.
 
 ## Bắt đầu nhanh
@@ -65,13 +65,13 @@ python -m donglaog2p --normalize "Giá 100.000đ ngày 5/10"
 cat lines.txt | python -m donglaog2p --workers 0 > phones.txt
 ```
 
-## Lõi native (Rust và C)
+## Lõi native (Rust)
 
-- **Rust** chạy nửa thứ nhất (`normalize`), **C** chạy nửa thứ hai (`convert`) trên từ điển nhị phân ánh xạ vào bộ nhớ. Cả hai tùy chọn,
-  và luôn cho kết quả giống hệt mã Python (mã Python là bản chuẩn và là phương án dự phòng).
+- Một thư viện **Rust** chạy cả hai nửa: `normalize` và `convert` (trên từ điển nhị phân). Cả danh sách được xử lý trong một lần gọi,
+  trên nhiều luồng native. Lõi là tùy chọn và luôn cho kết quả giống hệt mã Python (mã Python là bản chuẩn và là phương án dự phòng).
 - Văn bản có ký tự lõi không đọc giống Python (chữ Cyrillic, dấu rời, thẻ `<sub>`/`<phoneme>`, từ điển người dùng, khôi phục dấu) tự chuyển
   sang Python. Bản dựng cũ so với mã nguồn bị phát hiện qua dấu vân tay và bị bỏ qua.
-- Từ mã nguồn: `python -m donglaog2p.native build` (cần `cc`, và `cargo` nếu muốn lõi Rust); `python -m donglaog2p.native info` cho biết lõi nào dùng được.
+- Từ mã nguồn: `python -m donglaog2p.native build` (cần `cargo`); `python -m donglaog2p.native info` cho biết lõi nào dùng được.
   `G2P.native_status` cho biết lõi nào đang chạy, `native=False` tắt chúng. Chi tiết: [docs/NATIVE.md](docs/NATIVE.md).
 
 ## Bảo đảm của đầu ra

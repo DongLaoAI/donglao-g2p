@@ -32,7 +32,7 @@ def main() -> None:
     parser.add_argument("--user-lexicon", action="append")
     parser.add_argument("--default-lang", choices=("vi", "en"), default="vi")
     parser.add_argument("--repeat", type=int, default=5, help="runs per figure; the median and the range are reported")
-    parser.add_argument("--no-native", action="store_true", help="do not use the C core even if it is built")
+    parser.add_argument("--no-native", action="store_true", help="do not use the Rust core even if it is built")
     args = parser.parse_args()
 
     texts = []

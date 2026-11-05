@@ -30,20 +30,19 @@ Each change was checked to leave the output identical (see `docs/DESIGN.md`). Th
 
 20,000 Vietnamese web lines, one process: `phones` about 30,000 texts/s with the Rust core against about 10,900 without; with `workers=0` (48 cores) about 153,000 texts/s. FineWeb sentences (60,000) behave the same. Output is identical either way (checked on 133,411 texts).
 
-## Batches and native threads
+## The Rust core
 
-`normalize(list)` hands the whole list to the Rust core in one call (`dgn_normalize_batch`): one `ctypes` call instead of one per text, and
-`workers=n` means `n` native threads instead of processes (the core does not hold the GIL, nothing is forked or pickled, so it also
-works where `fork` does not). 20,000 Vietnamese web lines, texts per second, same session, shared machine:
+20,000 Vietnamese web lines (26 words), texts per second, same session, shared machine (load about 6 of 48 cores):
 
-| | before | after |
+| | Python only | Rust core |
 |---|---|---|
-| `normalize`, one text per call | ~72,000 | |
-| `normalize(list)`, 1 thread | | ~85,000 |
+| `normalize(list)`, 1 thread | ~14,000 | ~75,000-85,000 |
 | `normalize(list, workers=4)` | | ~210,000 |
-| `normalize(list, workers=0)` (48 threads) | | ~266,000 |
-| `phones(list)`, one process | ~37,000 | ~45,000 |
-| `phones(list, workers=0)` | ~153,000 | ~183,000 |
+| `normalize(list, workers=0)` (48 threads) | | ~220,000-270,000 |
+| `phones(list)`, one process | ~10,900 | ~43,000 |
+| `phones(list, workers=0)` (48 processes) | ~105,000 | ~280,000 |
+| `phones(text)` one by one | | ~30,000 |
 
-`phones` is now limited by the second half: one `ctypes` call per text into the C core and the Python glue around it. Output was checked
-identical to the Python code on 6,000 Vietnamese, 6,000 English and the 8,741 mixed texts, for 1, 2, 4, 5 and every thread.
+A list is read in one native call (no `ctypes` call per text). `phones` is limited by the Python work left per text (decoding, and the words
+the core hands back): the Rust call alone does about 58,000 texts/s on one thread and 335,000 on 48 threads. `workers=` for `phones` uses
+processes for that reason; for `normalize` and `convert` it uses native threads. Output was identical to the Python code on 200,223 texts.

@@ -25,7 +25,7 @@ def main() -> None:
     parser.add_argument("--lang-marks", action="store_true", help="mark language switches with <vi> / <en>")
     parser.add_argument("--normalize", action="store_true", help="print the normalised, language-tagged text")
     parser.add_argument("--convert", action="store_true", help="the input is normalised text: read it, detect nothing")
-    parser.add_argument("--native", choices=("auto", "on", "off"), default="auto", help="the C core: use it if built, require it, or not")
+    parser.add_argument("--native", choices=("auto", "on", "off"), default="auto", help="the Rust core: use it if built, require it, or not")
     parser.add_argument("--workers", type=int, default=None, help="processes for many lines (0: every core)")
     parser.add_argument("--explain", action="store_true", help="one line per token: text, language, source, phonemes")
     parser.add_argument("--json", action="store_true", help="JSON lines with tokens and the version")

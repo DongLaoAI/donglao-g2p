@@ -71,7 +71,7 @@ _CONVERT = re.compile(
 
 def _run_chunk(job):
     method, chunk, marks = job
-    if _ACTIVE._rs is not None and method == "phones":
+    if method == "phones" and _ACTIVE._rs is not None:
         return _ACTIVE._batch(method, chunk, marks, 1)
     function = getattr(_ACTIVE, method)
     return [function(text, **marks) for text in chunk]
@@ -145,8 +145,8 @@ class G2P:
             self._restorer_path = DEFAULT_MODEL if restore_accents is True else Path(restore_accents)
             self._restorer = AccentRestorer(self._restorer_path)
         self.version = self._version(model_path if self._model else None)
-        self._native = None  # a native.NativeCore when the C core is in use
-        self._rs = None  # a native.NativeNormalizer when the Rust first half is in use
+        self._native = None  # a native.NativeEngine when the Rust core is in use (the second half, `convert`)
+        self._rs = None  # the same engine when it may also read the first half, `normalize`
         self._nc = None  # the native module, imported only when asked for
         self._native_args = (default_lang, numbers, switch_cost, tables_dir)
         self.native_status = "disabled"
@@ -163,40 +163,29 @@ class G2P:
         self._en_cache.clear()  # cached readings may have come from the old model
 
     def _init_native(self, spec) -> None:
-        """Use the native core if there is a build that matches this checkout (see `native.py`)."""
+        """Use the native core if there is a build that matches this checkout (see `native.py`). It reads the second half
+        (`convert`) always; the first half (`normalize`) only when the options it does not implement are off (user lexicon,
+        accent restoration), with the Python code as the fallback."""
         from . import native as native_core
 
         directory = native_core.BUILD_DIR if spec in (True, "auto") else Path(spec)
         reason = native_core.usable(directory, self.lexicon, self.glottal_onset)
         if reason is None:
+            default_lang, numbers, switch_cost, tables_dir = self._native_args
             try:
-                self._native = native_core.NativeCore(directory)
+                self._native = native_core.NativeEngine(directory, default_lang, numbers, switch_cost, tables_dir)
                 self._nc = native_core
                 self.native_status = f"native ({directory})"
-                self._init_rust(native_core, directory)
+                if self._has_user or self._restorer is not None:
+                    self.native_status += "; normalize in Python (user lexicon or accent restoration in use)"
+                else:
+                    self._rs = self._native
                 return
             except (OSError, RuntimeError) as error:
                 reason = f"cannot load the native core: {error}"
         self.native_status = reason
         if spec is True:
             raise RuntimeError(reason)
-
-    def _init_rust(self, native_core, directory: Path) -> None:
-        """The Rust first half, when there is a build that matches the sources and the options it does not implement are off
-        (user lexicon, accent restoration): then `normalize` is read by Rust, with the Python code as the fallback."""
-        if self._has_user or self._restorer is not None:
-            self.native_status += "; Rust normalize off (user lexicon or accent restoration in use)"
-            return
-        reason = native_core.usable_normalizer(directory)
-        if reason is not None:
-            self.native_status += f"; Rust normalize: {reason}"
-            return
-        default_lang, numbers, switch_cost, tables_dir = self._native_args
-        try:
-            self._rs = native_core.NativeNormalizer(directory, native_core.DATA_DIR, default_lang, numbers, switch_cost, tables_dir)
-            self.native_status += "; Rust normalize"
-        except (OSError, RuntimeError) as error:
-            self.native_status += f"; Rust normalize: cannot load ({error})"
 
     def _version(self, model_path: Optional[Path]) -> str:
         digest = hashlib.sha256(VERSION.encode())
@@ -235,8 +224,7 @@ class G2P:
             done = self._convert_native(text, marks)
             if done is not None:
                 return done
-        words, _ = self._parse(text)
-        return G2PResult(text, tuple(self._read_all(words)), self.version).to_string(**marks)
+        return self._convert_python(text, marks)
 
     def phones(self, text: Union[str, Sequence[str]], workers: Optional[int] = None, **marks) -> Union[str, List[str]]:
         """Both halves in one go: the phoneme string of a text, or of each text of a list."""
@@ -254,16 +242,24 @@ class G2P:
     # -- the native second half -----------------------------------------------------------------------------------------
     _NATIVE_MARKS = frozenset({"syllable_marks", "word_marks", "lang_marks"})
 
-    def _convert_native(self, text: str, marks: dict) -> Optional[str]:
-        """`convert` with the C core doing the scan and the lookups; the words it hands back are read by the Python code that
-        `convert` would have used, so the result is the same. None means "use the Python path" (text the core does not scan,
-        unusual marks, a word that reads as nothing)."""
-        native_core = self._nc
+    def _native_flags(self, marks: dict) -> Optional[Tuple[int, bool, bool]]:
+        """`(native flags, syllable marks, word marks)`, or None for marks the core does not implement."""
         if not self._NATIVE_MARKS.issuperset(marks):
             return None
+        native_core = self._nc
         syllables, word_marks = bool(marks.get("syllable_marks", False)), bool(marks.get("word_marks", True))
         flags = (native_core.SYLLABLES if syllables else 0) | (native_core.LANG_MARKS if marks.get("lang_marks") else 0) | (
             native_core.WORD_MARKS if word_marks else 0)
+        return flags, syllables, word_marks
+
+    def _convert_native(self, text: str, marks: dict) -> Optional[str]:
+        """`convert` with the native core doing the scan and the lookups; the words it hands back are read by the Python code that
+        `convert` would have used, so the result is the same. None means "use the Python path" (text the core does not scan,
+        unusual marks, a word that reads as nothing)."""
+        spec = self._native_flags(marks)
+        if spec is None:
+            return None
+        flags, syllables, word_marks = spec
         try:
             data = text.encode("utf-8")
         except UnicodeEncodeError:
@@ -271,7 +267,12 @@ class G2P:
         result = self._native.convert(data, 0 if self.default_lang == "vi" else 1, flags)
         if result is None:
             return None
-        out, misses = result
+        return self._resolve(data, result[0], result[1], syllables, word_marks)
+
+    def _resolve(self, data: bytes, out: bytes, misses: list, syllables: bool, word_marks: bool) -> Optional[str]:
+        """The phoneme string of normalised text `data`, given the native stream `out` with placeholders and the `misses` it handed
+        back: the words it could not decide are read here. None: a word read as nothing, let the Python path settle it."""
+        native_core = self._nc
         if not misses:
             return out.decode("utf-8")
         expansions: List[bytes] = []
@@ -315,11 +316,12 @@ class G2P:
         # A process costs a fork and its share of the pickling: give each at least _MIN_PER_WORKER texts.
         workers = min(workers or 1, max(1, len(texts) // _MIN_PER_WORKER))
         chunk = max(_MIN_CHUNK, -(-len(texts) // (workers * 4)))
-        if self._rs is not None and method in ("normalize", "phones"):
-            if method == "normalize":  # native threads, no processes: the Rust core does not hold the GIL
+        if self._native is not None and (method == "convert" or (self._rs is not None and method in ("normalize", "phones"))):
+            # native threads, no processes: the Rust core does not hold the GIL, nothing is forked or pickled. `phones` has Python
+            # work left per text (the words the core hands back), which threads would serialise: it goes to processes below, each
+            # reading its share in one native call.
+            if method != "phones" or workers == 1:
                 return self._batch(method, texts, marks, workers)
-            if workers == 1:
-                return self._batch(method, texts, marks, 1)
         if workers == 1:
             return [getattr(self, method)(t, **marks) for t in texts]
         if "fork" not in multiprocessing.get_all_start_methods():
@@ -332,18 +334,43 @@ class G2P:
         return [item for part in parts for item in part]
 
     def _batch(self, method: str, texts: List[str], marks: dict, threads: int) -> list:
-        """`normalize` or `phones` over a list with the Rust core reading all the first halves in one call (on `threads` threads);
-        the texts it hands back are read by the Python code, so the results are the same as one by one."""
-        tagged = self._rs.normalize_many(texts, threads)
+        """`normalize`, `convert` or `phones` over a list with the native core reading every text in one call (on `threads` native
+        threads); the texts it hands back, and the words it leaves, are read by the Python code, so the results are the same as one
+        text at a time."""
+        native_core = self._nc
         if method == "normalize":
+            tagged = self._rs.normalize_many(texts, threads)
             return [done if done is not None else self._serialize(self._words(t)[0]) for t, done in zip(texts, tagged)]
+        spec = self._native_flags(marks)
+        if spec is None:
+            return [getattr(self, method)(t, **marks) for t in texts]
+        flags, syllables, word_marks = spec
+        encoded = []
+        for t in texts:
+            try:
+                encoded.append(t.encode("utf-8"))
+            except UnicodeEncodeError:
+                encoded.append(b"\xff")  # the core refuses it and the Python code reads the text
+        both = method == "phones"
+        mode = native_core.MODE_NORMALIZE | native_core.MODE_CONVERT if both else native_core.MODE_CONVERT
+        items = self._native.run_batch(encoded, mode, threads, 0 if self.default_lang == "vi" else 1, flags)
         out = []
-        for t, done in zip(texts, tagged):
-            if done is None:
-                done = self._serialize(self._words(t)[0])
-            result = self._convert_native(done, marks) if self._native is not None else None
-            out.append(result if result is not None else self.phonemize(t).to_string(**marks))
+        for t, data, (status, tagged, stream, misses) in zip(texts, encoded, items):
+            result = None
+            if status == native_core.ST_DONE:
+                result = stream.decode("utf-8")
+            elif status == native_core.ST_MISSES:
+                result = self._resolve(tagged if both else data, stream, misses, syllables, word_marks)
+            elif both and status == native_core.ST_REFUSED:
+                result = self._convert_native(self._serialize(self._words(t)[0]), marks)
+            if result is None:
+                result = self.phonemize(t).to_string(**marks) if both else self._convert_python(t, marks)
+            out.append(result)
         return out
+
+    def _convert_python(self, text: str, marks: dict) -> str:
+        words, _ = self._parse(text)
+        return G2PResult(text, tuple(self._read_all(words)), self.version).to_string(**marks)
 
     def _words(self, text: str) -> Tuple[List[Word], str, Tuple[str, ...]]:
         """The first half: `(words to read, text after NFC, characters not read)`."""

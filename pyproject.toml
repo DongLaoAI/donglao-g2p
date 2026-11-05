@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "donglaog2p"
 dynamic = ["version"]
-description = "Fast grapheme-to-phoneme front-end for Vietnamese and English text-to-speech, with an optional C and Rust core."
+description = "Fast grapheme-to-phoneme front-end for Vietnamese and English text-to-speech, with an optional Rust core."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "Apache-2.0"
@@ -50,7 +50,7 @@ version = { attr = "donglaog2p.pipeline.VERSION" }
 where = ["src"]
 
 [tool.setuptools.package-data]
-donglaog2p = ["data/**/*", "csrc/*"]
+donglaog2p = ["data/**/*"]
 
 [tool.setuptools.exclude-package-data]
 donglaog2p = ["data/vi/restore.tsv.gz"]
