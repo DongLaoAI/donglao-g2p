@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 50 1000 250" role="img" aria-label="donglaog2p: G2P, grapheme to phoneme">
+  <defs>
+    <linearGradient id="lime" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9BF21A"/>
+      <stop offset="1" stop-color="#2FA300"/>
+    </linearGradient>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#22C55E"/>
+      <stop offset="1" stop-color="#15803D"/>
+    </linearGradient>
+    <linearGradient id="tileBig" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4ADE23"/>
+      <stop offset="1" stop-color="#16A34A"/>
+    </linearGradient>
+    <linearGradient id="bar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#A3E635"/>
+      <stop offset="1" stop-color="#16A34A"/>
+    </linearGradient>
+    <linearGradient id="flow" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#86EFAC" stop-opacity="0"/>
+      <stop offset=".35" stop-color="#86EFAC" stop-opacity=".9"/>
+      <stop offset="1" stop-color="#BEF264" stop-opacity=".35"/>
+    </linearGradient>
+  </defs>
+  <style>
+    .dark { stroke: #064E2B; }
+    .sub  { fill: #3F6F4F; font: 500 17px/1 -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; letter-spacing: 3px; }
+    .ph   { fill: #FFFFFF; font: italic 700 26px/1 "DejaVu Sans", "Segoe UI", Arial, sans-serif; text-anchor: middle; }
+    .ph-l { font-size: 38px; }
+    @media (prefers-color-scheme: dark) { .dark { stroke: #DCFCE7; } .sub { fill: #86EFAC; } }
+  </style>
+
+  <!-- the sound flowing out of the letters -->
+  <g fill="none" stroke="url(#flow)" stroke-linecap="round">
+    <path d="M455 168 C540 80 640 90 720 150 C760 180 790 170 805 164" stroke-width="12"/>
+    <path d="M455 178 C540 130 610 235 700 196 C750 176 780 176 805 172" stroke-width="7"/>
+    <path d="M455 190 C540 245 650 250 720 205 C760 182 785 178 805 176" stroke-width="5" opacity=".7"/>
+  </g>
+
+  <!-- G2P, heavy and slanted -->
+  <g transform="translate(36 0) skewX(-12)" fill="none" stroke-width="42" stroke-linejoin="round">
+    <path class="dark" d="M150 112 H74 Q40 112 40 146 V186 Q40 220 74 220 H124 Q150 220 150 196 V168 H104"/>
+    <path stroke="url(#lime)" d="M198 138 Q198 112 230 112 H266 Q304 112 304 144 Q304 170 274 184 L198 218 H312"/>
+    <path class="dark" d="M366 220 V112 H412 Q462 112 462 152 Q462 192 412 192 H366"/>
+  </g>
+
+  <!-- the phonemes it produces -->
+  <rect x="528" y="132" width="64" height="64" rx="16" fill="url(#tile)"/>
+  <text class="ph" x="560" y="173">/g/</text>
+  <rect x="606" y="116" width="96" height="96" rx="24" fill="url(#tileBig)"/>
+  <text class="ph ph-l" x="654" y="175">/ə/</text>
+  <rect x="716" y="132" width="64" height="64" rx="16" fill="url(#tile)"/>
+  <text class="ph" x="748" y="173">/p/</text>
+
+  <!-- waveform -->
+  <g fill="url(#bar)">
+    <rect x="808" y="140" width="20" height="48" rx="10"/>
+    <rect x="840" y="116" width="20" height="96" rx="10"/>
+    <rect x="872" y="72" width="22" height="184" rx="11"/>
+    <rect x="906" y="120" width="20" height="88" rx="10"/>
+    <rect x="938" y="144" width="20" height="40" rx="10"/>
+  </g>
+
+  <text class="sub" x="44" y="276">GRAPHEME TO PHONEME · VIETNAMESE · ENGLISH</text>
+</svg>

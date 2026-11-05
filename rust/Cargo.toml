@@ -1,0 +1,18 @@
+[package]
+name = "dgnorm"
+version = "0.1.0"
+edition = "2021"
+description = "Native first half (normalize) of donglaog2p: same behaviour as the Python code, which stays the reference."
+
+[lib]
+name = "dgnorm"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+fancy-regex = "0.13"
+unicode-normalization = "0.1"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1

@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install
+        run: pip install -e .[test]
+      - name: Build the C and Rust cores
+        run: python -m donglaog2p.native build
+      - name: Rust patterns are current
+        run: python scripts/gen_rust_patterns.py --check
+      - name: Tests
+        run: python -m pytest -q
+
+  pure-python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install without any native core
+        run: pip install -e .[test]
+        env:
+          DONGLAOG2P_PURE: "1"
+      - name: Tests
+        run: python -m pytest -q
