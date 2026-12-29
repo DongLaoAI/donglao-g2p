@@ -1,0 +1,44 @@
+# Measurement units read in Vietnamese. A row `unit<TAB>plural<TAB>en<TAB>singular` is an English unit (KB, GB, mAh, Hz...): said in English, not
+# respelled in Vietnamese. unit<TAB>words. Single letters are case-sensitive (A V W upper, m g l s lower).
+km	ki lô mét
+m	mét
+cm	xen ti mét
+mm	mi li mét
+km²	ki lô mét vuông
+km2	ki lô mét vuông
+m²	mét vuông
+m2	mét vuông
+cm²	xen ti mét vuông
+cm2	xen ti mét vuông
+m³	mét khối
+m3	mét khối
+ha	héc ta
+kg	ki lô gam
+g	gam
+mg	mi li gam
+l	lít
+ml	mi li lít
+km/h	ki lô mét trên giờ
+m/s	mét trên giây
+°C	độ xê
+°F	độ ép
+°	độ
+KB	kilobytes	en	kilobyte
+MB	megabytes	en	megabyte
+GB	gigabytes	en	gigabyte
+TB	terabytes	en	terabyte
+Hz	hertz	en	hertz
+kHz	kilohertz	en	kilohertz
+MHz	megahertz	en	megahertz
+GHz	gigahertz	en	gigahertz
+W	oát
+kW	ki lô oát
+kWh	ki lô oát giờ
+V	vôn
+A	am pe
+mAh	milliamp hours	en	milliamp hour
+kbps	kilobits per second	en	kilobit per second
+Mbps	megabits per second	en	megabit per second
+Gbps	gigabits per second	en	gigabit per second
+s	giây
+ms	mi li giây

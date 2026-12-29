@@ -1,0 +1,31 @@
+# Weak forms of English function words, as the output writes them (word<TAB>weak form). A word is read in its weak form unless it is
+# the last word before a punctuation mark or the end of the text, where it keeps its dictionary (strong) form.
+an	ən
+and	ənd
+of	əv
+to	tə
+for	fɚ
+from	frəm
+at	ət
+as	əz
+but	bət
+or	ɚ
+than	ðən
+was	wəz
+were	wɚ
+are	ɚ
+be	bi
+been	bɪn
+have	həv
+has	həz
+had	həd
+can	kən
+could	kəd
+would	wəd
+should	ʃəd
+does	dəz
+them	ðəm
+your	jɚ
+her	hɚ
+some	səm
+us	əs

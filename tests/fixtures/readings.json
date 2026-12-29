@@ -1,0 +1,147 @@
+[
+  {
+    "text": "Xin chào, bạn khỏe không?",
+    "normalized": "Xin chào, bạn khỏe không?",
+    "phones": "sin caːw2, ɓaːn5 xwɛ3 xoŋ."
+  },
+  {
+    "text": "Mã OTP của bạn là 123456, hiệu lực đến 10:30.",
+    "normalized": "Mã <spell>OTP</spell> của bạn là một hai ba bốn năm sáu, hiệu lực đến mười giờ ba mươi phút.",
+    "phones": "maː4 ɔ te pe kuə3 ɓaːn5 laː2 mot5 haːj ɓaː ɓon1 nam saw1, hiəw5 lɯk5 ɗen1 mɯəj2 zɤ2 ɓaː mɯəj fut1."
+  },
+  {
+    "text": "Hello world, this is a test.",
+    "normalized": "<en>Hello world, this is a test.</en>",
+    "phones": "həlˈoʊ wɝːld, ðɪs ɪz ə tɛst."
+  },
+  {
+    "text": "Tôi muốn go to the market vào ngày 31/12/2025.",
+    "normalized": "Tôi muốn <en>go to the market</en> vào ngày ba mươi mốt tháng mười hai năm hai nghìn không trăm hai mươi lăm.",
+    "phones": "toj muən1 ɡoʊ tə ðə mˈɑːrkət vaːw2 ŋaj2 ɓaː mɯəj mot1 tʰaːŋ1 mɯəj2 haːj nam haːj ŋin2 xoŋ cam haːj mɯəj lam."
+  },
+  {
+    "text": "I live in Hanoi but I read the record yesterday.",
+    "normalized": "<en>I live in Hanoi but I read the record yesterday.</en>",
+    "phones": "aɪ lɪv ɪn hˈænɔɪ bət aɪ riːd ðə rˈɛkɚd jˈɛstɚdeɪ."
+  },
+  {
+    "text": "Giá 100.000đ, gọi 0912 345 678.",
+    "normalized": "Giá một trăm nghìn đồng, gọi không chín một hai ba bốn năm sáu bảy tám.",
+    "phones": "zaː1 mot5 cam ŋin2 ɗoŋ2, ɣɔj5 xoŋ cin1 mot5 haːj ɓaː ɓon1 nam saw1 ɓaj3 taːm1."
+  },
+  {
+    "text": "toi co 3 con meo",
+    "normalized": "toi co ba con meo",
+    "phones": "tɔj kɔ ɓaː kɔn mɛw"
+  },
+  {
+    "text": "I can do it",
+    "normalized": "<en>I can do it</en>",
+    "phones": "aɪ kən duː ɪt"
+  },
+  {
+    "text": "iPhone 15 Pro Max giá 25.990.000đ",
+    "normalized": "<en>iPhone</en> mười lăm <en>Pro Max</en> giá hai mươi lăm triệu chín trăm chín mươi nghìn đồng",
+    "phones": "ˈaɪfoʊn mɯəj2 lam proʊ mæks zaː1 haːj mɯəj lam ciəw5 cin1 cam cin1 mɯəj ŋin2 ɗoŋ2"
+  },
+  {
+    "text": "Samsung Galaxy S24 có RAM 8GB, pin 5000mAh, chạy 60km/h trong 2,5 giờ.",
+    "normalized": "<en>Samsung Galaxy</en> <spell>S</spell> hai mươi bốn có <spell>RAM</spell> tám <en>gigabytes,</en> pin năm nghìn <en>milliamp hours,</en> chạy sáu mươi ki lô mét trên giờ trong hai phẩy năm giờ.",
+    "phones": "sˈæmsʌŋ ɡˈæləksi ɛt1 si2 haːj mɯəj ɓon1 kɔ1 ɛ zɤ2 aː ɛm mɤ2 taːm1 ɡˈɪɡəbaɪts, pin nam ŋin2 mˈɪliæmp ˈaʊɚz, caj5 saw1 mɯəj ki lo mɛt1 cen zɤ2 cɔŋ haːj fəj3 nam zɤ2."
+  },
+  {
+    "text": "Từ 10-20 triệu, giảm 15% còn 1/2 giá; thứ 4 ngày 5/10.",
+    "normalized": "Từ mười đến hai mươi triệu, giảm mười lăm phần trăm còn một phần hai giá. thứ tư ngày năm tháng mười.",
+    "phones": "tɯ2 mɯəj2 ɗen1 haːj mɯəj ciəw5, zaːm3 mɯəj2 lam fən2 cam kɔn2 mot5 fən2 haːj zaː1. tʰɯ1 tɯ ŋaj2 nam tʰaːŋ1 mɯəj2."
+  },
+  {
+    "text": "email: support@example.com, web: https://www.example.com/path?x=1",
+    "normalized": "<en>email. support at example dot com, web. <spell>www</spell> dot example dot com slash path</en>",
+    "phones": "imˈeɪl. səpˈɔːrt ət ɪɡzˈæmpəl dɑːt kɑːm, wɛb. dˈʌbəljuː dˈʌbəljuː dˈʌbəljuː dɑːt ɪɡzˈæmpəl dɑːt kɑːm slæʃ pæθ"
+  },
+  {
+    "text": "Tp.HCM, UBND, Dr. Smith vs. Mr. Brown",
+    "normalized": "thành phố hồ chí minh, ủy ban nhân dân, <en>doctor Smith versus mister Brown</en>",
+    "phones": "tʰɛɲ2 fo1 ho2 ci1 miɲ, wi3 ɓaːn ɲən zən, dˈɑːktɚ smɪθ vˈɝːsəs mˈɪstɚ braʊn"
+  },
+  {
+    "text": "Bản tin 20H: Quốc hội họp ❷ lần²",
+    "normalized": "Bản tin hai mươi giờ. Quốc hội họp lần",
+    "phones": "ɓaːn3 tin haːj mɯəj zɤ2. kwok1 hoj5 hɔp5 lən2"
+  },
+  {
+    "text": "Hà_Nội ​và Sài Gòn ★ © 2025",
+    "normalized": "Hà Nội và Sài Gòn hai nghìn không trăm hai mươi lăm",
+    "phones": "haː2 noj5 vaː2 saːj2 ɣɔn2 haːj ŋin2 xoŋ cam haːj mɯəj lam"
+  },
+  {
+    "text": "I paid $20 on 10/31/2025 at 3:30 pm for the 2nd time. Call 555-123-4567.",
+    "normalized": "<en>I paid twenty dollars on october thirty first twenty twenty five at three thirty <spell>pm</spell> for the second time. Call five five five one two three four five six seven.</en>",
+    "phones": "aɪ peɪd twˈɛnti dˈɑːlɚz ɑːn ɑːktˈoʊbɚ θˈɝːdiː fɝːst twˈɛnti twˈɛnti faɪv ət θriː θˈɝːdiː piː ɛm fɚ ðə sˈɛkənd taɪm. kɔːl faɪv faɪv faɪv wʌn tuː θriː fɔːr faɪv sɪks sˈɛvən."
+  },
+  {
+    "text": "Chào!!! Bạn?? ok...",
+    "normalized": "Chào! Bạn? <en>ok.</en>",
+    "phones": "caːw2. ɓaːn5. ˈoʊkˈeɪ."
+  },
+  {
+    "text": "?!",
+    "normalized": "?",
+    "phones": "."
+  },
+  {
+    "text": "...",
+    "normalized": ".",
+    "phones": "."
+  },
+  {
+    "text": "",
+    "normalized": "",
+    "phones": ""
+  },
+  {
+    "text": "   ",
+    "normalized": "",
+    "phones": ""
+  },
+  {
+    "text": "mã otp và ekyc, SMS, API, IVR, eKYC",
+    "normalized": "mã <spell>otp</spell> và <spell>ekyc</spell>, <spell>SMS</spell>, <spell>API</spell>, <spell>IVR</spell>, <spell>eKYC</spell>",
+    "phones": "maː4 ɔ te pe vaː2 ɛ kaː i zaːj2 se, ɛt1 si2 ɛm mɤ2 ɛt1 si2, aː pe i, i ve ɛ zɤ2, ɛ kaː i zaːj2 se"
+  },
+  {
+    "text": "Café Zürich và naïve.",
+    "normalized": "<en>Café Zürich</en> và <en>naïve.</en>",
+    "phones": "kəfˈeɪ zˈʊrɪk vaː2 naɪˈiːv."
+  },
+  {
+    "text": "Hotline 1900 6868 hoặc 0909.123.456 (24/7), mã OTP 482910, Master hay Visa; Theo Reuters.",
+    "normalized": "<en>Hotline</en> một chín không không sáu tám sáu tám hoặc không chín không chín một hai ba bốn năm sáu hai mươi bốn trên bảy, mã <spell>OTP</spell> bốn tám hai chín một không, <en>Master</en> hay <en>Visa.</en> Theo <en>Reuters.</en>",
+    "phones": "hˈɑːtlaɪn mot5 cin1 xoŋ xoŋ saw1 taːm1 saw1 taːm1 hwak5 xoŋ cin1 xoŋ cin1 mot5 haːj ɓaː ɓon1 nam saw1 haːj mɯəj ɓon1 cen ɓaj3, maː4 ɔ te pe ɓon1 taːm1 haːj cin1 mot5 xoŋ, mˈæstɚ haj vˈiːzə. tʰɛw rˈɔɪtɚz."
+  },
+  {
+    "text": "Hết hạn 31/12, 1/2 chai, ngày 5/10, số 123/4A, Nghị định 91/2020/NĐ-CP, tầng 12A, giảm 1.2K, 3x4.",
+    "normalized": "Hết hạn ngày ba mươi mốt tháng mười hai, một phần hai chai, ngày năm tháng mười, số một trăm hai mươi ba trên bốn <spell>A</spell>, Nghị định chín mươi mốt trên hai nghìn không trăm hai mươi trên <spell>NĐ</spell> <spell>CP</spell>, tầng mười hai <spell>A</spell>, giảm một phẩy hai nghìn, ba nhân bốn.",
+    "phones": "het1 haːn5 ŋaj2 ɓaː mɯəj mot1 tʰaːŋ1 mɯəj2 haːj, mot5 fən2 haːj caːj, ŋaj2 nam tʰaːŋ1 mɯəj2, so1 mot5 cam haːj mɯəj ɓaː cen ɓon1 aː, ŋi5 ɗiɲ5 cin1 mɯəj mot1 cen haːj ŋin2 xoŋ cam haːj mɯəj cen ɛn nɤ2 ɗe se pe, təŋ2 mɯəj2 haːj aː, zaːm3 mot5 fəj3 haːj ŋin2, ɓaː ɲən ɓon1."
+  },
+  {
+    "text": "Thế kỷ XXI, quý II, chương IV; từ 8h-17h; thập niên 1990s; phiên bản v2.0.1; ko đc, tivi, 5 kg.",
+    "normalized": "Thế kỷ hai mươi mốt, quý hai, chương bốn. từ tám giờ đến mười bảy giờ. thập niên thập niên chín mươi. phiên bản phiên bản hai chấm không chấm một. không được, ti vi, năm ki lô gam.",
+    "phones": "tʰe1 ki3 haːj mɯəj mot1, kwi1 haːj, cɯəŋ ɓon1. tɯ2 taːm1 zɤ2 ɗen1 mɯəj2 ɓaj3 zɤ2. tʰəp5 niən tʰəp5 niən cin1 mɯəj. fiən ɓaːn3 fiən ɓaːn3 haːj cəm1 xoŋ cəm1 mot5. xoŋ ɗɯək5, ti vi, nam ki lo ɣaːm."
+  },
+  {
+    "text": "The 1990s and '80s, Louis XIV, Chapter IV, Part I, call 1-800-555-0199, v2.0.1, 12 x 3, 1920x1080, 9:00-17:00.",
+    "normalized": "<en>The nineteen nineties and eighties, Louis the fourteenth, Chapter four, Part I, call one eight zero zero five five five zero one nine nine, version two point zero point one, twelve times three, one thousand nine hundred twenty by one thousand eighty, nine o'clock to seventeen o'clock.</en>",
+    "phones": "ðə nˈaɪntˈiːn nˈaɪntiz ənd ˈeɪtiz, lˈuːɪs ðə fˈɔːrtˈiːnθ, tʃˈæptɚ fɔːr, pɑːrt aɪ, kɔːl wʌn eɪt zˈɪroʊ zˈɪroʊ faɪv faɪv faɪv zˈɪroʊ wʌn naɪn naɪn, vˈɝːʒən tuː pɔɪnt zˈɪroʊ pɔɪnt wʌn, twɛlv taɪmz θriː, wʌn θˈaʊzənd naɪn hˈʌndrəd twˈɛnti baɪ wʌn θˈaʊzənd ˈeɪti, naɪn əklˈɑːk tə sˈɛvəntˈiːn əklˈɑːk."
+  },
+  {
+    "text": "See Fig. 2 on pp. 45-67, Jan. 5, colourful and organised; to be or not to be, what do you want to do?",
+    "normalized": "<en>See figure two on pages forty five to sixty seven, january five, colourful and organised. to be or not to be, what do you want to do?</en>",
+    "phones": "siː fˈɪɡjɚ tuː ɑːn pˈeɪdʒəz fˈɔːrti faɪv tə sˈɪksti sˈɛvən, dʒˈænjuːɛri faɪv, kˈʌlɚfəl ənd ˈɔːrɡənaɪzd. tə bi ɚ nɑːt tə biː, wʌt duː juː wɑːnt tə duː."
+  },
+  {
+    "text": "Xem www.southtelecom.vn, email lienhe@southtelecom.vn, ᴄó ᴠà, ᴡɪᴛʜ.",
+    "normalized": "Xem <spell>www</spell> chấm <en>southtelecom</en> chấm <spell>vn</spell>, <en>email</en> lien he a còng <en>southtelecom</en> chấm <spell>vn</spell>, có và, <en>with.</en>",
+    "phones": "sɛm ve kɛp1 ve kɛp1 ve kɛp1 cəm1 sˈaʊθtɛləkɑːm cəm1 ve ɛn nɤ2, imˈeɪl liən hɛ aː kɔŋ2 sˈaʊθtɛləkɑːm cəm1 ve ɛn nɤ2, kɔ1 vaː2, wɪð."
+  }
+]

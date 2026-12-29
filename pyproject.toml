@@ -1,16 +1,16 @@
 [build-system]
-requires = ["setuptools>=77", "wheel"]
-build-backend = "setuptools.build_meta"
+requires = ["maturin>=1.7,<2"]
+build-backend = "maturin"
 
 [project]
 name = "donglaog2p"
 dynamic = ["version"]
-description = "Fast grapheme-to-phoneme front-end for Vietnamese and English text-to-speech, with an optional Rust core."
+description = "Text normalization and phonemes for Vietnamese and English text-to-speech."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "Apache-2.0"
-license-files = ["LICENSE", "NOTICE"]
-authors = [{ name = "DongLaoAI", email = "nguyenyhop1999@gmail.com" }]
+license-files = ["LICENSE", "NOTICE", "rust/data/en/CMUDICT_LICENSE"]
+authors = [{ name = "Y Hop Nguyen" }, { name = "Van Toi Giap" }, { name = "Nhat Nam Mai" }]
 keywords = ["g2p", "phonemizer", "tts", "vietnamese", "english", "text-normalization", "speech"]
 classifiers = [
     "Development Status :: 4 - Beta",
@@ -29,7 +29,6 @@ classifiers = [
 dependencies = []
 
 [project.optional-dependencies]
-model = ["torch"]
 test = ["pytest"]
 
 [dependency-groups]
@@ -40,20 +39,13 @@ Homepage = "https://github.com/DongLaoAI/donglaog2p"
 Issues = "https://github.com/DongLaoAI/donglaog2p/issues"
 Changelog = "https://github.com/DongLaoAI/donglaog2p/blob/main/CHANGELOG.md"
 
-[project.scripts]
-donglaog2p = "donglaog2p.__main__:main"
-
-[tool.setuptools.dynamic]
-version = { attr = "donglaog2p.pipeline.VERSION" }
-
-[tool.setuptools.packages.find]
-where = ["src"]
-
-[tool.setuptools.package-data]
-donglaog2p = ["data/**/*"]
-
-[tool.setuptools.exclude-package-data]
-donglaog2p = ["data/vi/restore.tsv.gz"]
+[tool.maturin]
+# the core is Rust (rust/), the package is a thin Python layer (src/donglaog2p/)
+manifest-path = "rust/Cargo.toml"
+python-source = "src"
+module-name = "donglaog2p._native"
+features = ["python"]
+include = [{ path = "LICENSE", format = "sdist" }, { path = "NOTICE", format = "sdist" }]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

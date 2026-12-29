@@ -5,9 +5,10 @@ build/
 dist/
 *.egg-info/
 .venv/
-# built from source by `python -m donglaog2p.native build` or by the wheel build
-src/donglaog2p/_native_build/
 rust/target/
-# trained or downloaded artefacts, not part of the source
-src/donglaog2p/data/en/g2p.pt
-src/donglaog2p/data/vi/restore.tsv.gz
+src/donglaog2p/_native*.so
+src/donglaog2p/_native*.pyd
+
+# local working files
+/benchmark/
+/output/

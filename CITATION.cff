@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: "If you use donglaog2p, please cite it as below."
+title: "donglaog2p: Vietnamese and English text normalization and phonemes for text-to-speech"
+type: software
+version: 0.0.1
+date-released: 2026-12-29
+authors:
+  - given-names: "Y Hop"
+    family-names: "Nguyen"
+  - given-names: "Van Toi"
+    family-names: "Giap"
+  - given-names: "Nhat Nam"
+    family-names: "Mai"
+repository-code: "https://github.com/DongLaoAI/donglaog2p"
+license: Apache-2.0

@@ -10,110 +10,168 @@
 
 <p align="center"><a href="README.md">English</a> · <b>Tiếng Việt</b></p>
 
-**donglaog2p** chuyển văn bản tiếng Việt, tiếng Anh và văn bản pha trộn hai thứ tiếng thành âm vị, làm phần tiền xử lý cho mô hình
-chuyển văn bản thành giọng nói (TTS). Thư viện đọc số, ngày tháng, tiền tệ, đơn vị, số điện thoại, URL và từ viết tắt theo ngôn ngữ của
-các từ xung quanh, xác định ngôn ngữ của từng từ, và trả về chuỗi âm vị thuộc một bộ ký hiệu đóng.
+**donglaog2p** giúp bạn chuẩn bị văn bản cho hệ thống chuyển văn bản thành giọng nói (TTS) tiếng Việt và tiếng Anh:
 
-- **Song ngữ và văn bản pha trộn.** Tiếng Việt, tiếng Anh và câu trộn cả hai trong một lần gọi.
-- **Hai nửa độc lập.** `normalize` (nặng: nhận dạng mẫu, xác định ngôn ngữ, đọc số thành chữ) và `convert` (chỉ tra bảng), nên có thể
-  chuẩn hóa một lần rồi chuyển đổi nhiều lần, hoặc chạy hai nửa trên hai máy khác nhau.
-- **Nhanh.** Lõi Rust tùy chọn, xử lý danh sách song song bằng `workers=`: khoảng 43.000 văn bản/giây trên một lõi CPU và khoảng
-  280.000 văn bản/giây trên 48 lõi với các dòng web tiếng Việt ([docs/SPEED.md](docs/SPEED.md)). Kết quả giống hệt khi có và không có lõi.
-- **Dự đoán được.** Bộ âm vị đóng, không bao giờ có chữ số, mỗi token có nguồn gốc, kết quả xác định, chuỗi phiên bản định danh dữ liệu và tùy chọn.
-- **Không bắt buộc phụ thuộc nào.** PyTorch chỉ cần cho mô hình tiếng Anh tùy chọn (từ ngoài từ điển).
+- Chuẩn hóa số, ngày tháng, giá tiền, đơn vị và từ viết tắt thành cách đọc.
+- Chuyển văn bản thành âm vị (phoneme), tự chuẩn hóa nếu bạn chưa làm bước này.
+- Đặt cách đọc cho tên riêng và thuật ngữ bằng `lexicon`.
 
 ## Cài đặt
+
+Cần Python 3.10 trở lên. Thư viện không có phụ thuộc bắt buộc.
 
 ```bash
 pip install donglaog2p
 ```
 
-Hoặc với [uv](https://docs.astral.sh/uv/):
+Hoặc dùng `uv add donglaog2p` nếu dự án của bạn dùng uv.
 
-```bash
-uv add donglaog2p                        # trong một dự án
-uv pip install donglaog2p                # vào môi trường hiện tại
-uvx donglaog2p "Xin chào, hello 123"     # chạy dòng lệnh không cần cài
-```
+## Đọc một câu
 
-Bản wheel cho Linux đã kèm lõi Rust. Nền tảng khác, hoặc bản dựng không có trình biên dịch, dùng mã Python thuần cho kết quả giống
-nhau nhưng chậm hơn. Từ mã nguồn: `pip install -e .` (hoặc `uv sync`), rồi `python -m donglaog2p.native build` để dựng lõi ([docs/NATIVE.md](docs/NATIVE.md)).
-Cần Python 3.10 trở lên.
-
-## Bắt đầu nhanh
+Tạo một đối tượng `G2P`, rồi gọi `phones` với câu bạn muốn đọc:
 
 ```python
 from donglaog2p import G2P
 
-g2p = G2P()
+g2p = G2P(language=None)
 
-result = g2p.phonemize("Mã OTP của bạn là 123456, hiệu lực đến 10:30.")
-result.to_string()      # chuỗi token âm vị, dấu `|` giữa các từ
-result.normalized()     # văn bản đã được đọc thành chữ
-result.guessed()        # các token không tra được trong từ điển (nên thêm vào từ điển người dùng)
+print(g2p.phones("Xin chào, bạn khỏe không?"))
+# sin caːw2, ɓaːn5 xwɛ3 xoŋ.
 
-g2p.phones(["Xin chào", "Tôi muốn go to the market"])       # danh sách vào, danh sách ra
-g2p.phones(texts, workers=0)                                  # dùng mọi lõi CPU
+print(g2p.phones("Hello world"))
+# həlˈoʊ wɝːld
 
-tagged = g2p.normalize(texts, workers=0)    # nửa thứ nhất: "Tôi muốn <en>go to the market</en> ..."
-g2p.convert(tagged, workers=0)              # nửa thứ hai: chỉ tra bảng
+print(g2p.phones("Giá 100.000đ"))
+# zaː1 mot5 cam ŋin2 ɗoŋ2
 ```
 
-```bash
-python -m donglaog2p "Tôi muốn go to the market lúc 3:30 pm."
-python -m donglaog2p --normalize "Giá 100.000đ ngày 5/10"
-cat lines.txt | python -m donglaog2p --workers 0 > phones.txt
+`phones` tự đọc số và từ viết tắt thành chữ trước khi tạo âm vị. Bạn có thể truyền văn bản gốc trực tiếp vào hàm này.
+Dùng lại cùng đối tượng `g2p` cho các lần gọi tiếp theo để tận dụng từ điển và cache.
+
+## Chọn ngôn ngữ
+
+| Khởi tạo | Cách đọc |
+|---|---|
+| `G2P(language=None)` hoặc `G2P()` | tự nhận diện tiếng Việt và tiếng Anh, kể cả khi xuất hiện trong cùng câu |
+| `G2P(language="vi")` | đọc theo tiếng Việt |
+| `G2P(language="en")` | đọc theo tiếng Anh |
+
+Chọn ngôn ngữ cụ thể khi bạn đã biết dữ liệu cần đọc bằng ngôn ngữ nào. Lựa chọn này áp dụng cho cả từ, số và từ viết tắt:
+
+```python
+vi_g2p = G2P(language="vi")
+en_g2p = G2P(language="en")
+
+print(vi_g2p.normalize("hello 123"))
+# hello một trăm hai mươi ba
+
+print(en_g2p.normalize("hello 123"))
+# hello one hundred twenty three
 ```
 
-## Lõi native (Rust)
+Với câu trộn hai ngôn ngữ, dùng `language=None`:
 
-- Một thư viện **Rust** chạy cả hai nửa: `normalize` và `convert` (trên từ điển nhị phân). Cả danh sách được xử lý trong một lần gọi,
-  trên nhiều luồng native. Lõi là tùy chọn và luôn cho kết quả giống hệt mã Python (mã Python là bản chuẩn và là phương án dự phòng).
-- Văn bản có ký tự lõi không đọc giống Python (chữ Cyrillic, dấu rời, thẻ `<sub>`/`<phoneme>`, từ điển người dùng, khôi phục dấu) tự chuyển
-  sang Python. Bản dựng cũ so với mã nguồn bị phát hiện qua dấu vân tay và bị bỏ qua.
-- Từ mã nguồn: `python -m donglaog2p.native build` (cần `cargo`); `python -m donglaog2p.native info` cho biết lõi nào dùng được.
-  `G2P.native_status` cho biết lõi nào đang chạy, `native=False` tắt chúng. Chi tiết: [docs/NATIVE.md](docs/NATIVE.md).
-
-## Bảo đảm của đầu ra
-
-- **Bộ ký hiệu đóng.** Mọi âm vị là một token của `donglaog2p.VOCAB`.
-- **Không bao giờ có chữ số.** Số được đọc thành chữ trước khi tới âm vị; sáu thanh điệu là sáu token riêng.
-- **Cấu trúc rõ ràng.** `|` ngăn cách các từ, `·` ngăn cách âm tiết khi được yêu cầu.
-- **Nguồn gốc.** Mỗi token có `source` (`user`, `lexicon`, `rule`, `spell`, `fallback`...) và `span` trỏ vào văn bản gốc.
-- **Không mất gì trong im lặng.** Ký tự không có quy tắc nào đọc được nằm trong `result.dropped`.
-- **Xác định.** Cùng đầu vào và cấu hình thì cùng đầu ra.
-
-## Thẻ trong văn bản
-
-```
-<en>go to the market</en>   <vi>go</vi>       ép ngôn ngữ của các từ bên trong
-<spell>OTP</spell>                              đọc từng chữ cái
-<sub alias="ô tê pê">OTP</sub>                  đọc theo bí danh
-<phoneme ph="k a ˧">ca</phoneme>                nhập âm vị bằng tay (được kiểm tra với bộ ký hiệu)
+```python
+print(g2p.phones("Tôi muốn go to the market lúc 3:30 pm."))
+# toj muən1 ɡoʊ tə ðə mˈɑːrkət luk1 ɓaː zɤ2 ɓaː mɯəj fut1 ciəw2.
 ```
 
-## Từ điển người dùng
+Nếu câu chỉ có số hoặc không đủ thông tin để nhận diện, chế độ tự động ưu tiên tiếng Việt.
 
-Dùng cho tên thương hiệu, tên riêng và thuật ngữ nội bộ; từ điển này ghi đè mọi thứ. Mỗi dòng: `từ<TAB>ngôn ngữ<TAB>loại<TAB>giá trị`.
+## Chuẩn hóa văn bản trước khi tạo âm vị
 
+Dùng `normalize` khi bạn muốn xem hoặc lưu nội dung đã được chuyển thành cách đọc:
+
+```python
+print(g2p.normalize("Giá 100.000đ"))
+# Giá một trăm nghìn đồng
 ```
-skyphone	en	ipa	s k aɪ · f oʊ n
-northwind	any	alias	north wind
-zns	any	spell
+
+Sau đó có thể dùng bản đã lưu để tạo âm vị:
+
+```python
+text = "Tôi muốn go to the market lúc 3:30 pm."
+normalized_text = g2p.normalize(text)
+phones = g2p.phones(normalized_text, normalized=True)
+
+assert phones == g2p.phones(text)
 ```
 
-Thư viện không kèm sẵn mục thương hiệu nào; cách đọc một thương hiệu là quyết định của chủ sở hữu thương hiệu đó.
+Truyền `normalized=True` khi đầu vào là kết quả của `normalize` với cùng cấu hình.
+Bản chuẩn hóa có thể kèm thẻ như `<en>...</en>` hoặc `<spell>...</spell>` để giữ cách đọc đã chọn; hãy giữ nguyên chúng khi lưu lại.
 
-## Hạn chế đã biết
+## Tùy chỉnh cách đọc với lexicon
 
-- Tiếng Việt chỉ có một phương ngữ (Hà Nội). Bảng giọng miền Nam cần người bản ngữ rà soát nên chưa có.
-- Nhận dạng ngôn ngữ dựa trên quy tắc, mới kiểm tra trên các câu chọn tay. Từ nhập nhằng đi theo từ lân cận; dùng `<en>`/`<vi>` khi cần chắc chắn.
-- Từ đồng tả khác âm của tiếng Anh (`live`, `read`, `record`...) được chọn theo từ lân cận, không phải bộ gán nhãn từ loại.
-- Tên riêng tiếng Anh ngoài từ điển được đọc từng chữ cái cho tới khi bạn huấn luyện mô hình (xem [README.md](README.md)).
-- Chưa có thử nghiệm nghe; việc kiểm tra dựa trên test, bất biến trên văn bản thật và script kiểm tra độ bền.
+Với tên riêng, thương hiệu hoặc thuật ngữ cần cách đọc cụ thể, truyền một dict `{từ: âm_vị}` khi khởi tạo:
 
-Đầy đủ các tùy chọn và mô tả kỹ thuật (bằng tiếng Anh): [README.md](README.md), [docs/DESIGN.md](docs/DESIGN.md).
+```python
+custom_g2p = G2P(language=None, lexicon={
+    "zalo": "za lo",
+    "skyphone": "skˈaɪfoʊn",
+    "kaiser": "kˈaɪzɚ",
+})
+
+print(custom_g2p.phones("Dùng Zalo nhé"))
+# zuŋ2 za lo ɲɛ1
+```
+
+Khóa là một từ hoặc mã xuất hiện trong văn bản, không phân biệt hoa thường: `zalo`, `Zalo` và `ZALO` dùng chung một mục.
+Giá trị là cách đọc theo ký hiệu âm vị của thư viện; tên tiếng Việt nhiều âm tiết dùng dấu cách, như `"za lo"`.
+Các mục này được ưu tiên hơn cách đọc có sẵn, kể cả với từ viết tắt. Giá trị không hợp lệ sẽ báo `ValueError` ngay khi khởi tạo.
+
+## Đầu ra gọn cho mô hình đọc từng ký tự
+
+`G2P(compact=True)` viết mỗi âm vị bằng đúng một ký tự (`aː` → `A`, `tʰ` → `T`, trọng âm → chữ Cyrillic).
+`donglaog2p.notation.expand` đổi ngược về IPA, `COMPACT_VOCAB` là danh sách ký tự. Lexicon vẫn viết bằng IPA.
+
+```python
+print(G2P(compact=True).phones("Xin chào, bạn khỏe không?"))
+# sin cAw2, ɓAn5 xwɛ3 xoŋ.
+```
+
+## Xử lý nhiều câu
+
+Cả `normalize` và `phones` đều nhận một câu hoặc danh sách câu. Kết quả giữ nguyên thứ tự đầu vào:
+
+```python
+texts = ["Xin chào", "Hello world", "Giá 100.000đ"]
+
+normalized_texts = g2p.normalize(texts)
+phonemes = g2p.phones(texts)
+
+for text, phones in zip(texts, phonemes):
+    print(text)
+    print(phones)
+    print()
+```
+
+Với file lớn, đọc từng dòng hoặc chia thành các danh sách nhỏ để tiết kiệm RAM.
+Xem [ví dụ đọc file](examples/run_file.py) và [ví dụ sử dụng](examples/quickstart.py).
+
+## Đọc hiểu kết quả
+
+Các từ được ngăn cách bằng dấu cách. Âm tiết tiếng Việt có chữ số thanh điệu ở cuối (trừ thanh ngang); từ tiếng Anh có dấu nhấn khi cần.
+
+| Ví dụ | Ý nghĩa |
+|---|---|
+| `caːw2` | một âm tiết tiếng Việt, thanh `2` là huyền |
+| `1`, `2`, `3`, `4`, `5` | sắc, huyền, hỏi, ngã, nặng; thanh ngang không ghi |
+| `həlˈoʊ` | một từ tiếng Anh; `ˈ` đi liền trước nguyên âm mang trọng âm chính |
+| `,` và `.` | dấu câu, viết sát từ đứng trước; `?`, `!`, `;`, `:` và dấu chấm lửng được viết thành `.` |
+
+Tiếng Việt theo cách đọc Hà Nội, tiếng Anh theo giọng Mỹ phổ thông.
+Nên nhập tiếng Việt có dấu; từ tiếng Anh ngoài từ điển có thể được đánh vần. Dùng `lexicon` để đặt cách đọc cho các từ cần chỉnh.
+Xem thêm [các giới hạn hiện tại](docs/LIMITATIONS.md).
+
+## Mã nguồn
+
+Phần lõi viết bằng Rust (`rust/src/core/`, dữ liệu trong `rust/data/`); `src/donglaog2p/` chỉ là lớp Python mỏng gọi vào lõi.
+Xem [cấu trúc và cách thêm ngôn ngữ](docs/DESIGN.md), [hướng dẫn đóng góp](CONTRIBUTING.md) và [lịch sử thay đổi](CHANGELOG.md).
 
 ## Giấy phép
 
-Apache License 2.0, xem [LICENSE](LICENSE). Từ điển tiếng Anh là CMU Pronouncing Dictionary (giấy phép kiểu BSD), xem [NOTICE](NOTICE).
+Apache License 2.0, xem [LICENSE](LICENSE). Từ điển CMU Pronouncing Dictionary có giấy phép kiểu BSD, xem [NOTICE](NOTICE).
+
+## Liên hệ và trích dẫn
+
+Báo lỗi qua [GitHub Issues](https://github.com/DongLaoAI/donglaog2p/issues); lỗ hổng bảo mật xem [SECURITY.md](SECURITY.md). Trích dẫn: [CITATION.cff](CITATION.cff).

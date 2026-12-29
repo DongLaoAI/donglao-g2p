@@ -1,0 +1,13 @@
+# A second column `between`: the word is Vietnamese only when it has Vietnamese around it; with English words close on both sides
+# ("do so", "so that") it is English.
+# Very frequent Vietnamese words that are also English words. In a sentence that has Vietnamese in it they stay Vietnamese even between
+# English names ("Master hay Visa", "Theo Reuters", "Trang web"); in a sentence with no Vietnamese evidence they are ordinary ambiguous words.
+hay
+do	between
+theo
+sang
+so	between
+trang
+minh
+tin
+mai

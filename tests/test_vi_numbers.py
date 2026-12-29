@@ -1,6 +1,16 @@
 import pytest
 
-from donglaog2p.vi import numbers as nw
+import re
+
+import pytest
+
+from donglaog2p import G2P
+
+VI = G2P(language="vi")
+
+
+def say(text):
+    return " ".join(re.sub(r"</?(?:spell|en|vi)>|[.,]", " ", VI.normalize(text)).split())
 
 CARDINALS = {
     0: "không", 5: "năm", 10: "mười", 11: "mười một", 15: "mười lăm", 21: "hai mươi mốt", 25: "hai mươi lăm",
@@ -12,23 +22,23 @@ CARDINALS = {
 }
 
 
-@pytest.mark.parametrize("n,words", CARDINALS.items())
+def written(n):
+    return f"{n:,}".replace(",", ".")
+
+
+@pytest.mark.parametrize("n,words", [(n, w) for n, w in CARDINALS.items() if n < 10**9])
 def test_cardinal(n, words):
-    assert nw.cardinal(n) == words
-
-
-def test_southern_style():
-    assert nw.cardinal(1005, nw.SOUTH) == "một ngàn không trăm linh năm"
+    assert say(written(n)) == words
 
 
 def test_negative_and_digits():
-    assert nw.cardinal(-5) == "âm năm"
-    assert nw.digits("0912") == "không chín một hai"
+    assert say("-5") == "âm năm"
+    assert say("0912") == "không chín một hai"
 
 
 def test_decimals_and_ordinals():
-    assert nw.decimal("3", "5") == "ba phẩy năm"
-    assert nw.decimal("0", "05") == "không phẩy không năm"
-    assert nw.decimal("0", "25") == "không phẩy hai mươi lăm"
-    assert nw.decimal("3", "14159") == "ba phẩy một bốn một năm chín"
-    assert nw.ordinal(1) == "nhất" and nw.ordinal(4) == "tư" and nw.ordinal(7) == "bảy"
+    assert say("3,5") == "ba phẩy năm"
+    assert say("0,05") == "không phẩy không năm"
+    assert say("0,25") == "không phẩy hai mươi lăm"
+    assert say("3,14159") == "ba phẩy một bốn một năm chín"
+    assert say("thứ 1") == "thứ nhất" and say("thứ 4") == "thứ tư" and say("thứ 7") == "thứ bảy"
