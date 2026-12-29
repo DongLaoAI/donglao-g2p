@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/DongLaoAI/donglaog2p/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/DongLaoAI/donglaog2p/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/DongLaoAI/donglao-g2p/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/DongLaoAI/donglao-g2p/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://pypi.org/project/donglaog2p/"><img alt="PyPI" src="https://img.shields.io/pypi/v/donglaog2p"></a>
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue"></a>
 </p>
@@ -174,4 +174,4 @@ Apache License 2.0, xem [LICENSE](LICENSE). Từ điển CMU Pronouncing Diction
 
 ## Liên hệ và trích dẫn
 
-Báo lỗi qua [GitHub Issues](https://github.com/DongLaoAI/donglaog2p/issues); lỗ hổng bảo mật xem [SECURITY.md](SECURITY.md). Trích dẫn: [CITATION.cff](CITATION.cff).
+Báo lỗi qua [GitHub Issues](https://github.com/DongLaoAI/donglao-g2p/issues); lỗ hổng bảo mật xem [SECURITY.md](SECURITY.md). Trích dẫn: [CITATION.cff](CITATION.cff).

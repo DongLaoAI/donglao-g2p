@@ -6,8 +6,8 @@ The core is written in Rust (`rust/`); the Python package (`src/donglaog2p/`) on
 ## Set up
 
 ```bash
-git clone https://github.com/DongLaoAI/donglaog2p
-cd donglaog2p
+git clone https://github.com/DongLaoAI/donglao-g2p
+cd donglao-g2p
 python -m pip install maturin pytest      # and a Rust toolchain (cargo)
 maturin develop --release                 # builds the Rust core into the checkout
 python -m pytest -q

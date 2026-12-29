@@ -6,4 +6,4 @@
    version, builds the wheels and the sdist, and publishes them with PyPI Trusted Publishing.
 
 Once, before the first release: on pypi.org add a trusted publisher (project `donglaog2p`, owner `DongLaoAI`, repository
-`donglaog2p`, workflow `release.yml`, environment `pypi`) and create the GitHub environment `pypi`.
+`donglao-g2p`, workflow `release.yml`, environment `pypi`) and create the GitHub environment `pypi`.

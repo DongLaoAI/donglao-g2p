@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/DongLaoAI/donglaog2p/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/DongLaoAI/donglaog2p/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/DongLaoAI/donglao-g2p/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/DongLaoAI/donglao-g2p/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://pypi.org/project/donglaog2p/"><img alt="PyPI" src="https://img.shields.io/pypi/v/donglaog2p"></a>
   <img alt="Python" src="https://img.shields.io/pypi/pyversions/donglaog2p">
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue"></a>
@@ -178,4 +178,4 @@ Apache License 2.0; see [LICENSE](LICENSE). The English CMU Pronouncing Dictiona
 
 ## Contact and citation
 
-Report bugs through [GitHub Issues](https://github.com/DongLaoAI/donglaog2p/issues); for vulnerabilities see [SECURITY.md](SECURITY.md). To cite: [CITATION.cff](CITATION.cff).
+Report bugs through [GitHub Issues](https://github.com/DongLaoAI/donglao-g2p/issues); for vulnerabilities see [SECURITY.md](SECURITY.md). To cite: [CITATION.cff](CITATION.cff).

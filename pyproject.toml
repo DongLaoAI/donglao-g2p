@@ -35,9 +35,9 @@ test = ["pytest"]
 dev = ["pytest"]
 
 [project.urls]
-Homepage = "https://github.com/DongLaoAI/donglaog2p"
-Issues = "https://github.com/DongLaoAI/donglaog2p/issues"
-Changelog = "https://github.com/DongLaoAI/donglaog2p/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/DongLaoAI/donglao-g2p"
+Issues = "https://github.com/DongLaoAI/donglao-g2p/issues"
+Changelog = "https://github.com/DongLaoAI/donglao-g2p/blob/main/CHANGELOG.md"
 
 [tool.maturin]
 # the core is Rust (rust/), the package is a thin Python layer (src/donglaog2p/)
