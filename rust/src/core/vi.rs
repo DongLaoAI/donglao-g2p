@@ -285,10 +285,8 @@ pub fn is_syllable(word: &str) -> bool {
     let Some(parsed) = parse(&base, true) else {
         return false;
     };
-    if tone != 1 && STOP_CODAS.contains(&parsed.coda.as_str()) && tone != 3 && tone != 6 {
-        return false;
-    }
-    true
+    // A syllable closed by a stop takes only two of the tones (and may be written without one).
+    matches!(tone, 1 | 3 | 6) || !STOP_CODAS.contains(&parsed.coda.as_str())
 }
 
 fn onset_phones(onset: &str) -> &'static [&'static str] {

@@ -1,0 +1,2 @@
+# The data files are compiled into the library and checked by hash: keep their bytes identical on every system.
+* text=auto eol=lf

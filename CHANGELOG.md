@@ -1,7 +1,8 @@
 # Changelog
 
-## 0.0.1 — 2026-12-29
+## 0.0.2 — 2026-12-29
 
+- `0.0.1` on PyPI was published from an older commit with a different output notation; use `0.0.2` or later.
 - Long runs of symbols no longer take quadratic time (16,000 characters of `x^` took 48 s) or gigabytes of memory; a formula is
   read as one span up to 512 bytes. Readings are unchanged on 40,029 corpus sentences.
 - `G2P` instances can be pickled.
