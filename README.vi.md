@@ -25,6 +25,7 @@ pip install donglaog2p
 ```
 
 Hoặc dùng `uv add donglaog2p` nếu dự án của bạn dùng uv.
+Có wheel cho Linux, Windows và macOS; cài từ mã nguồn thì cần Rust 1.97 trở lên.
 
 ## Đọc một câu
 
@@ -99,6 +100,9 @@ assert phones == g2p.phones(text)
 
 Truyền `normalized=True` khi đầu vào là kết quả của `normalize` với cùng cấu hình.
 Bản chuẩn hóa có thể kèm thẻ như `<en>...</en>` hoặc `<spell>...</spell>` để giữ cách đọc đã chọn; hãy giữ nguyên chúng khi lưu lại.
+
+Trong câu tiếng Việt, các cụm liệt kê trong `rust/data/en/phrases.tsv` (`world cup`, `man city`, `living room`, ...) được đọc
+bằng tiếng Anh, và chữ cái đơn trong `<en>...</en>` được đọc theo tên chữ cái tiếng Anh (`<en>c p u</en>`).
 
 ## Tùy chỉnh cách đọc với lexicon
 

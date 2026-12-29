@@ -26,6 +26,7 @@ pip install donglaog2p
 ```
 
 For a uv project, use `uv add donglaog2p`.
+Wheels are built for Linux, Windows and macOS; installing from the source archive needs Rust 1.97 or newer.
 
 The core is compiled (Rust); the wheel needs no other Python package. English words that the dictionary does not cover
 (names, rare words) are read by a small neural model that is built in, then by letter-to-sound rules.
@@ -103,6 +104,9 @@ assert phones == g2p.phones(text)
 
 Set `normalized=True` for text returned by `normalize` with the same configuration.
 Normalized text may include `<en>...</en>` or `<spell>...</spell>` markers to preserve reading choices; keep these when saving it.
+
+Inside Vietnamese text, the phrases listed in `rust/data/en/phrases.tsv` (`world cup`, `man city`, `living room`, ...) are read
+in English, and single letters inside `<en>...</en>` are read as English letter names (`<en>c p u</en>`).
 
 ## Choose pronunciations with lexicon
 
