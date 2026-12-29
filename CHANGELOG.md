@@ -2,6 +2,9 @@
 
 ## 0.0.1 — 2026-12-29
 
+- Long runs of symbols no longer take quadratic time (16,000 characters of `x^` took 48 s) or gigabytes of memory; a formula is
+  read as one span up to 512 bytes. Readings are unchanged on 40,029 corpus sentences.
+- `G2P` instances can be pickled.
 - `G2P(compact=True)`: one char per phoneme (about 11% shorter); `notation.expand` reverses it and
   `notation.COMPACT_VOCAB` lists the chars. The default output is unchanged.
 - **Shorter output notation, for TTS training** (incompatible with the earlier notation; readings themselves are unchanged):

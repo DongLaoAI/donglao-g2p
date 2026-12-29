@@ -160,7 +160,7 @@ Các từ được ngăn cách bằng dấu cách. Âm tiết tiếng Việt có
 | `,` và `.` | dấu câu, viết sát từ đứng trước; `?`, `!`, `;`, `:` và dấu chấm lửng được viết thành `.` |
 
 Tiếng Việt theo cách đọc Hà Nội, tiếng Anh theo giọng Mỹ phổ thông.
-Nên nhập tiếng Việt có dấu; từ tiếng Anh ngoài từ điển có thể được đánh vần. Dùng `lexicon` để đặt cách đọc cho các từ cần chỉnh.
+Nên nhập tiếng Việt có dấu; từ tiếng Anh ngoài từ điển do mô hình tích hợp đọc nên có thể sai. Dùng `lexicon` để đặt cách đọc cho các từ cần chỉnh.
 Xem thêm [các giới hạn hiện tại](docs/LIMITATIONS.md).
 
 ## Mã nguồn

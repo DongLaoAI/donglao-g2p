@@ -39,6 +39,8 @@ const UNITS: &[&str] = &[
 const RELATIONS: &str = "=<>≤≥≠≈≡∈∉⊂⊆⇒⇔→";
 const OPERATORS: &str = "+-−*×÷/·±∓^∪∩∝⊥∥";
 const PREFIXES: &str = "√∛∑∏∫∂∀∃∠¬";
+/// The longest formula read as one span.
+const MAX_FORMULA_BYTES: usize = 512;
 
 fn superscript(c: char) -> Option<char> {
     "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻ⁿ"
@@ -529,7 +531,12 @@ fn is_math(rest: &str, tokens: &[(Token, usize)]) -> bool {
 
 /// The formula at byte `pos` of `text`, if any: (byte end, `"chem"` or `"math"`).
 pub fn scan(text: &str, pos: usize) -> Option<(usize, &'static str)> {
-    let rest = &text[pos..];
+    // The scanner asks at every position: looking at the whole rest each time would make long inputs quadratic.
+    let mut stop = text.len().min(pos + MAX_FORMULA_BYTES);
+    while !text.is_char_boundary(stop) {
+        stop -= 1;
+    }
+    let rest = &text[pos..stop];
     let first = rest.chars().next()?;
     let previous = text[..pos].chars().next_back();
     if previous.is_some_and(|c| {

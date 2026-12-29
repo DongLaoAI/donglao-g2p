@@ -15,7 +15,13 @@ class G2P:
             raise ValueError(f"language must be None or one of {LANGUAGES}, got {language!r}")
         if not isinstance(compact, bool):
             raise TypeError("compact must be a bool")
-        self._core = Core(language, _entries(lexicon), compact)
+        entries = _entries(lexicon)
+        self._args = (language, dict(entries), compact)
+        self._core = Core(language, entries, compact)
+
+    def __reduce__(self):
+        """Pickle the settings, not the native object, so an instance can be sent to worker processes."""
+        return _rebuild, (type(self), *self._args)
 
     @overload
     def normalize(self, text: str) -> str: ...
@@ -46,6 +52,10 @@ class G2P:
         if isinstance(text, (bytes, bytearray)) or not isinstance(text, Sequence) or not all(isinstance(item, str) for item in text):
             raise TypeError("text must be a string or a sequence of strings")
         return [function(item) for item in text]
+
+
+def _rebuild(cls: type, language: str | None, lexicon: dict[str, str], compact: bool) -> "G2P":
+    return cls(language, lexicon=lexicon, compact=compact)
 
 
 def _entries(lexicon: Mapping[str, str] | None) -> list[tuple[str, str]]:

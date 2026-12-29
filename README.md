@@ -164,13 +164,13 @@ Words are separated by spaces. Vietnamese syllables end with a tone digit (none 
 | `,` and `.` | punctuation, attached to the word before it; `?`, `!`, `;`, `:` and ellipses are written as `.` |
 
 Vietnamese follows Hanoi pronunciation; English follows General American.
-Use accented Vietnamese where possible. English words missing from the dictionary may be spelled out; supply their pronunciation
-through `lexicon` when needed. See [known limitations](docs/LIMITATIONS.md).
+Use accented Vietnamese where possible. English words missing from the dictionary are read by the built-in model and may be wrong; supply
+their pronunciation through `lexicon` when needed. See [known limitations](docs/LIMITATIONS.md).
 
 ## Source code
 
 The core is Rust (`rust/src/core/`, data in `rust/data/`); `src/donglaog2p/` is a thin Python layer.
-See [the structure and language-extension guide](docs/DESIGN.md), [contributing](CONTRIBUTING.md) and [changelog](CHANGELOG.md).
+See [the structure guide](docs/DESIGN.md), [contributing](CONTRIBUTING.md) and [changelog](CHANGELOG.md).
 
 ## License
 

@@ -1,6 +1,6 @@
 # Structure
 
-The public API is `G2P(language=None, lexicon=None)`, `normalize(text)` and `phones(text, normalized=False)`.
+The public API is `G2P(language=None, lexicon=None, compact=False)`, `normalize(text)` and `phones(text, normalized=False)`.
 Both calls accept a string or a sequence of strings. `phones` normalizes its input by default.
 A fixed language bypasses automatic detection and applies to every pronunciation; `None` detects Vietnamese/English by sentence.
 
@@ -8,7 +8,7 @@ A fixed language bypasses automatic detection and applies to every pronunciation
 src/donglaog2p/            the Python layer
   __init__.py              public G2P import and package version
   g2p.py                   argument validation; calls _native.Core
-  notation.py              VOCAB, tokenize, check (from the native module)
+  notation.py              VOCAB, COMPACT_VOCAB, tokenize, check, expand (from the native module)
 rust/
   Cargo.toml               feature "python" builds the extension module (maturin); cargo test needs no Python
   data/                    tables compiled into the library (core/, vi/, en/)

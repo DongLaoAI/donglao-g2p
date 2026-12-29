@@ -1,4 +1,6 @@
 """Whatever the input, the core returns text in the notation and never raises (the Rust core must not panic on odd characters)."""
+import time
+import pickle
 import random
 
 import pytest
@@ -25,3 +27,17 @@ def test_random_text_never_breaks_the_core(language):
 
 def test_very_long_text_is_read():
     assert G2P().phones("xin chào, " * 20000).count("sin ") == 20000
+
+
+@pytest.mark.parametrize("piece", ["x^", "\u221a", "(", "1+", "$", "\U0001f600", "\u0301", "_", "-"])
+def test_long_runs_of_symbols_do_not_take_quadratic_time(piece):
+    g = G2P()
+    start = time.perf_counter()
+    g.phones((piece * 16000)[:16000])
+    assert time.perf_counter() - start < 10  # each took under 1 s when written; quadratic scanning took over 40 s
+
+
+def test_an_instance_can_be_pickled():
+    g = G2P("vi", lexicon={"zalo": "za lo"}, compact=True)
+    copy = pickle.loads(pickle.dumps(g))
+    assert copy.phones("D\u00f9ng Zalo") == g.phones("D\u00f9ng Zalo")

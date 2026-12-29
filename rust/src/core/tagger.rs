@@ -300,6 +300,9 @@ impl Tagger {
         let end = text.len();
         let mut out: Vec<Segment> = Vec::new();
         let mut pos = 0usize;
+        // A search from `pos` finds the next match anywhere after it. Remembering where that was (per scanner, `None` for the
+        // lexicon) avoids searching the same stretch again at every position, which would make long inputs quadratic.
+        let mut next: HashMap<Option<char>, usize> = HashMap::new();
         while pos < end {
             let c = text[pos..].chars().next().unwrap_or(' ');
             let clen = c.len_utf8();
@@ -319,7 +322,10 @@ impl Tagger {
                 continue;
             }
             if let Some(custom) = &self.custom
-                && let Some(m) = custom.find_from_pos(text, pos).map_err(err)?
+                && next.get(&None).is_none_or(|&n| n <= pos)
+                && let found = custom.find_from_pos(text, pos).map_err(err)?
+                && let _ = next.insert(None, found.as_ref().map_or(usize::MAX, |m| m.start()))
+                && let Some(m) = found
                 && m.start() == pos
             {
                 out.push((
@@ -388,16 +394,24 @@ impl Tagger {
                     }
                 }
             }
-            let Some((regex, names)) = self.scans.get(&char_class(c)) else {
+            let class = char_class(c);
+            let Some((regex, names)) = self.scans.get(&class) else {
                 pos += clen;
                 continue;
             };
-            let caps = match regex.captures_from_pos(text, pos).map_err(err)? {
-                Some(caps) if caps.get(0).is_some_and(|m| m.start() == pos) => caps,
-                _ => {
-                    pos += clen;
-                    continue;
-                }
+            if next.get(&Some(class)).is_some_and(|&n| n > pos) {
+                pos += clen;
+                continue;
+            }
+            let found = regex.captures_from_pos(text, pos).map_err(err)?;
+            let start = found
+                .as_ref()
+                .and_then(|caps| caps.get(0))
+                .map_or(usize::MAX, |m| m.start());
+            next.insert(Some(class), start);
+            let Some(caps) = found.filter(|_| start == pos) else {
+                pos += clen;
+                continue;
             };
             let whole = caps
                 .get(0)
