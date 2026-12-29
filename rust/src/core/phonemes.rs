@@ -42,17 +42,23 @@ const COMPACT: &[(&str, char)] = &[
 
 /// Rewrite a result in the compact notation; spaces and punctuation stay as they are.
 pub fn compact(text: &str) -> String {
-    let symbols = vocab();
-    let chars: Vec<char> = text.chars().collect();
-    let mut out = String::new();
-    let mut i = 0;
-    while i < chars.len() {
-        let size = longest(&symbols, &chars, i).unwrap_or(1);
-        let symbol: String = chars[i..i + size].iter().collect();
-        i += size;
-        match COMPACT.iter().find(|(s, _)| *s == symbol) {
-            Some((_, c)) => out.push(*c),
-            None => out.push_str(&symbol),
+    // Every symbol of two or more chars is in `COMPACT`, so taking its longest match is the same cut as `tokenize`.
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(c) = rest.chars().next() {
+        let found = COMPACT
+            .iter()
+            .filter(|(s, _)| s.starts_with(c) && rest.starts_with(s))
+            .max_by_key(|(s, _)| s.len());
+        match found {
+            Some((s, alias)) => {
+                out.push(*alias);
+                rest = &rest[s.len()..];
+            }
+            None => {
+                out.push(c);
+                rest = &rest[c.len_utf8()..];
+            }
         }
     }
     out

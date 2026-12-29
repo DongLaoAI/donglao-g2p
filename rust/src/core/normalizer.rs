@@ -68,7 +68,7 @@ pub fn punct_mark(text: &str) -> Option<&'static str> {
 fn join_phones(pieces: &[String]) -> String {
     let mut out = String::new();
     for piece in pieces {
-        if !out.is_empty() && punct_mark(piece).is_none() {
+        if !out.is_empty() && !matches!(piece.as_str(), "," | ".") {
             out.push(' ');
         }
         out.push_str(piece);
