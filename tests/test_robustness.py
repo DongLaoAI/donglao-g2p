@@ -41,3 +41,19 @@ def test_an_instance_can_be_pickled():
     g = G2P("vi", lexicon={"zalo": "za lo"}, compact=True)
     copy = pickle.loads(pickle.dumps(g))
     assert copy.phones("D\u00f9ng Zalo") == g.phones("D\u00f9ng Zalo")
+
+
+@pytest.mark.parametrize("tagged, plain", [
+    ("t\u00f4i d\u00f9ng <en>keo nano</en> nh\u00e9", "t\u00f4i d\u00f9ng keo nano nh\u00e9"),
+    ("phi\u00ean b\u1ea3n i <EN>o s</EN> m\u1edbi", "phi\u00ean b\u1ea3n i o s m\u1edbi"),
+    ("<en>calci, magne</en>.", "calci, magne."),
+    ("m\u00e3 <spell>OTP</spell> <vi>nh\u00e9</vi>", "m\u00e3 OTP nh\u00e9"),
+])
+def test_language_tags_in_raw_text_are_not_read(tagged, plain):
+    g = G2P()
+    assert g.phones(tagged) == g.phones(plain)
+    assert g.normalize(tagged) == g.normalize(plain)
+
+
+def test_other_angle_brackets_are_still_read():
+    assert G2P("vi").normalize("x < 5") != G2P("vi").normalize("x 5")

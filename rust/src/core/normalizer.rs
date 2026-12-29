@@ -64,6 +64,37 @@ pub fn punct_mark(text: &str) -> Option<&'static str> {
     if text.contains(',') { Some(",") } else { None }
 }
 
+/// Raw text may carry `<en>`, `<vi>` or `<spell>` tags (training transcripts, output of `normalize` passed without
+/// `normalized=True`): they are markup, not words or maths. The language is then detected as for any other text.
+fn without_language_tags(text: &str) -> std::borrow::Cow<'_, str> {
+    const TAGS: [&str; 6] = ["<en>", "</en>", "<vi>", "</vi>", "<spell>", "</spell>"];
+    if !text.contains('<') {
+        return text.into();
+    }
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(at) = rest.find('<') {
+        out.push_str(&rest[..at]);
+        rest = &rest[at..];
+        let tag = TAGS.iter().find(|t| {
+            rest.get(..t.len())
+                .is_some_and(|head| head.eq_ignore_ascii_case(t))
+        });
+        match tag {
+            Some(t) => {
+                out.push(' ');
+                rest = &rest[t.len()..];
+            }
+            None => {
+                out.push('<');
+                rest = &rest[1..];
+            }
+        }
+    }
+    out.push_str(rest);
+    out.into()
+}
+
 /// Words separated by one space, punctuation written against the word before it.
 fn join_phones(pieces: &[String]) -> String {
     let mut out = String::new();
@@ -551,6 +582,7 @@ impl Normalizer {
     // -- words ----------------------------------------------------------------------------------------------------------------
     pub fn words(&self, text: &str) -> Result<Vec<Word>, String> {
         let prepared = prepare(text);
+        let prepared = without_language_tags(&prepared);
         let segs = self.tagger.tag_str(&prepared)?;
         let lows: Vec<String> = segs.iter().map(|s| lower(&s.1)).collect();
         let langs = self.languages(&segs, &lows);
