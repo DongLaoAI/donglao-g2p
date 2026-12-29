@@ -1,0 +1,25 @@
+# English phrases inside Vietnamese text whose words also spell Vietnamese syllables (cup, man, day...). The whole phrase is read
+# in English when the language is detected automatically. Only list phrases that cannot be Vietnamese.
+world cup
+asian cup
+man city
+man utd
+west ham
+living room
+small room
+every day
+mac book
+i phone
+i pad
+vin fast
+jack ma
+kim jong
+jong un
+park hang
+phnom penh
+net work
+set up
+fan page
+top ten
+hot dog
+hot sauce

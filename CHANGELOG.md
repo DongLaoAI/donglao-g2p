@@ -5,7 +5,10 @@
 - Long runs of symbols no longer take quadratic time (16,000 characters of `x^` took 48 s) or gigabytes of memory; a formula is
   read as one span up to 512 bytes. Readings are unchanged on 40,029 corpus sentences.
 - `G2P` instances can be pickled.
-- `<en>`, `<vi>` and `<spell>` tags in raw text are ignored instead of being read aloud as "nhỏ hơn en lớn hơn".
+- `<en>`, `<vi>` and `<spell>` tags in raw text are ignored instead of being read aloud as "nhỏ hơn en lớn hơn"; single
+  letters inside `<en>` are read as English letter names.
+- English phrases whose words also spell Vietnamese syllables (`world cup`, `man city`, `living room`, ... in
+  `rust/data/en/phrases.tsv`) are read in English inside Vietnamese text.
 - `G2P(compact=True)`: one char per phoneme (about 11% shorter); `notation.expand` reverses it and
   `notation.COMPACT_VOCAB` lists the chars. The default output is unchanged.
 - **Shorter output notation, for TTS training** (incompatible with the earlier notation; readings themselves are unchanged):

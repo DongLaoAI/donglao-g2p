@@ -45,7 +45,6 @@ def test_an_instance_can_be_pickled():
 
 @pytest.mark.parametrize("tagged, plain", [
     ("t\u00f4i d\u00f9ng <en>keo nano</en> nh\u00e9", "t\u00f4i d\u00f9ng keo nano nh\u00e9"),
-    ("phi\u00ean b\u1ea3n i <EN>o s</EN> m\u1edbi", "phi\u00ean b\u1ea3n i o s m\u1edbi"),
     ("<en>calci, magne</en>.", "calci, magne."),
     ("m\u00e3 <spell>OTP</spell> <vi>nh\u00e9</vi>", "m\u00e3 OTP nh\u00e9"),
 ])
@@ -57,3 +56,21 @@ def test_language_tags_in_raw_text_are_not_read(tagged, plain):
 
 def test_other_angle_brackets_are_still_read():
     assert G2P("vi").normalize("x < 5") != G2P("vi").normalize("x 5")
+
+
+@pytest.mark.parametrize("phrase", ["world cup", "man city", "living room", "every day", "kim jong un"])
+def test_listed_english_phrases_are_read_in_english_inside_vietnamese(phrase):
+    g, en = G2P(), G2P("en")
+    text = f"h\u00f4m nay {phrase} r\u1ea5t hay"
+    assert en.phones(phrase).split()[0] in g.phones(text).split()
+    assert g.phones(g.normalize(text), normalized=True) == g.phones(text)
+    assert G2P("vi").phones(text) != g.phones(text)  # a fixed language is kept
+
+
+def test_single_letters_tagged_english_use_english_letter_names():
+    g = G2P()
+    assert g.phones("con chip <en>c p u</en> m\u1edbi") == "k\u0254n cip1 si\u02d0 pi\u02d0 ju\u02d0 m\u0259\u02d0j1"
+    tagged = "con chip <en>c p u</en> m\u1edbi"
+    assert g.phones(g.normalize(tagged), normalized=True) == g.phones(tagged)
+    assert g.phones("<en>a big dog</en>") == g.phones("a big dog")  # the article is not the letter name
+    assert g.phones("con chip c p u") != g.phones("con chip <en>c p u</en>")

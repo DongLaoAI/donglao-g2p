@@ -26,4 +26,5 @@ pub const VI_LID_WORDS: &str = include_str!("../../data/vi/lid_words.tsv");
 pub const EN_ABBREVIATIONS: &str = include_str!("../../data/en/abbreviations.tsv");
 pub const EN_UNITS: &str = include_str!("../../data/en/units.tsv");
 pub const EN_FUNCTION_WORDS: &str = include_str!("../../data/en/function_words.tsv");
+pub const EN_PHRASES: &str = include_str!("../../data/en/phrases.tsv");
 pub const ACRONYMS: &str = include_str!("../../data/core/acronyms.tsv");

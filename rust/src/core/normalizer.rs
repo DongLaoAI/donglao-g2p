@@ -65,13 +65,18 @@ pub fn punct_mark(text: &str) -> Option<&'static str> {
 }
 
 /// Raw text may carry `<en>`, `<vi>` or `<spell>` tags (training transcripts, output of `normalize` passed without
-/// `normalized=True`): they are markup, not words or maths. The language is then detected as for any other text.
-fn without_language_tags(text: &str) -> std::borrow::Cow<'_, str> {
+/// `normalized=True`): they are markup, not words or maths. The language is then detected as for any other text, except that a
+/// single letter inside `<en>` is an English letter name (`<en>c p u</en>`). Returns the text without tags and the char
+/// offsets of those letters.
+fn without_language_tags(text: &str) -> (std::borrow::Cow<'_, str>, HashSet<usize>) {
     const TAGS: [&str; 6] = ["<en>", "</en>", "<vi>", "</vi>", "<spell>", "</spell>"];
+    let mut letters = HashSet::new();
     if !text.contains('<') {
-        return text.into();
+        return (text.into(), letters);
     }
     let mut out = String::with_capacity(text.len());
+    let (mut length, mut english_from) = (0usize, None::<usize>);
+    let mut spans: Vec<(usize, usize)> = Vec::new(); // byte ranges of `out` that were inside <en>
     let mut rest = text;
     while let Some(at) = rest.find('<') {
         out.push_str(&rest[..at]);
@@ -83,6 +88,13 @@ fn without_language_tags(text: &str) -> std::borrow::Cow<'_, str> {
         match tag {
             Some(t) => {
                 out.push(' ');
+                if *t == "<en>" {
+                    english_from = Some(out.len());
+                } else if *t == "</en>"
+                    && let Some(from) = english_from.take()
+                {
+                    spans.push((from, out.len()));
+                }
                 rest = &rest[t.len()..];
             }
             None => {
@@ -92,7 +104,74 @@ fn without_language_tags(text: &str) -> std::borrow::Cow<'_, str> {
         }
     }
     out.push_str(rest);
-    out.into()
+    let mut counted = 0usize; // bytes of `out` already turned into chars
+    for (from, to) in spans {
+        length += out[counted..from].chars().count();
+        counted = from;
+        // (char offset, the letter if the token is one letter)
+        let mut tokens: Vec<(usize, Option<char>)> = Vec::new();
+        let (mut offset, mut run) = (length, String::new());
+        let mut start = offset;
+        for c in out[from..to].chars().chain([' ']) {
+            if c.is_alphanumeric() {
+                if run.is_empty() {
+                    start = offset;
+                }
+                run.push(c);
+            } else if !run.is_empty() {
+                let mut chars = run.chars();
+                let letter = chars
+                    .next()
+                    .filter(|l| l.is_ascii_alphabetic() && chars.next().is_none());
+                tokens.push((start, letter));
+                run.clear();
+            }
+            offset += 1;
+        }
+        for (i, &(at, letter)) in tokens.iter().enumerate() {
+            let Some(letter) = letter else { continue };
+            let alone = tokens.len() == 1;
+            let spelled = (i > 0 && tokens[i - 1].1.is_some())
+                || tokens.get(i + 1).is_some_and(|t| t.1.is_some());
+            // "a" between words is the article
+            if alone || spelled || !letter.eq_ignore_ascii_case(&'a') {
+                letters.insert(at);
+            }
+        }
+    }
+    (out.into(), letters)
+}
+
+/// A listed phrase (`data/en/phrases.tsv`) standing as consecutive words is read in English: `world cup`, `man city`.
+fn english_phrases(words: &mut [Word]) {
+    static PHRASES: std::sync::OnceLock<HashMap<&str, Vec<Vec<&str>>>> = std::sync::OnceLock::new();
+    let phrases = PHRASES.get_or_init(|| {
+        let mut by_first: HashMap<&str, Vec<Vec<&str>>> = HashMap::new();
+        for line in tables::EN_PHRASES.lines().filter(|l| !l.starts_with('#')) {
+            let parts: Vec<&str> = line.split_whitespace().collect();
+            if let Some(first) = parts.first() {
+                by_first.entry(first).or_default().push(parts);
+            }
+        }
+        by_first
+    });
+    for i in 0..words.len() {
+        let Some(candidates) = phrases.get(lower(&words[i].text).as_str()) else {
+            continue;
+        };
+        for phrase in candidates {
+            let matches = i + phrase.len() <= words.len()
+                && phrase
+                    .iter()
+                    .zip(&words[i..])
+                    .all(|(p, w)| w.mode != "punct" && lower(&w.text) == *p);
+            if matches {
+                for word in &mut words[i..i + phrase.len()] {
+                    word.lang = EN;
+                }
+            }
+        }
+    }
 }
 
 /// Words separated by one space, punctuation written against the word before it.
@@ -582,14 +661,16 @@ impl Normalizer {
     // -- words ----------------------------------------------------------------------------------------------------------------
     pub fn words(&self, text: &str) -> Result<Vec<Word>, String> {
         let prepared = prepare(text);
-        let prepared = without_language_tags(&prepared);
+        let (prepared, english_letters) = without_language_tags(&prepared);
         let segs = self.tagger.tag_str(&prepared)?;
         let lows: Vec<String> = segs.iter().map(|s| lower(&s.1)).collect();
         let langs = self.languages(&segs, &lows);
         let mut out: Vec<Word> = Vec::with_capacity(segs.len());
         for (i, seg) in segs.iter().enumerate() {
             let lang = langs[i];
-            if seg.0 == "word"
+            if english_letters.contains(&seg.2) && seg.3 == seg.2 + 1 {
+                out.push(spell_word(&seg.1, EN));
+            } else if seg.0 == "word"
                 && !self.acronym_any.contains(&lows[i])
                 && !matches!(seg.1.as_str(), "I" | "V" | "X")
             {
@@ -598,10 +679,13 @@ impl Normalizer {
                 out.extend(self.segment_words(&segs, &lows, i, lang));
             }
         }
-        if let Some(fixed) = self.language {
-            for word in &mut out {
-                word.lang = fixed;
+        match self.language {
+            Some(fixed) => {
+                for word in &mut out {
+                    word.lang = fixed;
+                }
             }
+            None => english_phrases(&mut out),
         }
         Ok(out)
     }
