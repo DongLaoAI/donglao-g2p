@@ -7,9 +7,13 @@ This package bundles the following third-party material.
 CMU Pronouncing Dictionary (cmudict.dict)
   Source : https://github.com/cmusphinx/cmudict
   Commit : 74790861f652b15e4ac49015a90074ad62a27690 (2025-10-24)
-  File   : src/donglaog2p/data/en/cmudict.dict, unmodified
-  License: BSD-style, see src/donglaog2p/data/en/CMUDICT_LICENSE
+  File   : rust/data/en/cmudict.dict, unmodified
+  License: BSD-style, see rust/data/en/CMUDICT_LICENSE
   SHA-256: 81917843c7f44ce2b094ac63873c2c7a4cf802040792c455ba3ca406891c3d22
 
-Not bundled: an accent-restoration model. `scripts/train_restore.py` trains one from a Vietnamese text you provide; check the licence
-of that text before distributing the model.
+Letter-to-sound rules (lts.tsv)
+  Derived from the CMU Pronouncing Dictionary above by a training script not included here (pattern statistics only; no CMUdict entry is copied
+  verbatim as a word list entry). The CMUdict licence applies to this derived table as well.
+
+Neural pronunciation model (oov.npz)
+  Trained from the CMU Pronouncing Dictionary above by a training script not included here; the CMUdict licence applies to these weights as well.

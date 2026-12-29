@@ -1,6 +1,5 @@
-"""donglaog2p: text -> phonemes for Vietnamese, English and the two mixed."""
-from .phoneset import VOCAB, check, decode, encode
-from .pipeline import G2P, VERSION
-from .schema import G2PResult, Token
+"""Text normalization and phonemes for Vietnamese and English."""
+from .g2p import G2P
 
-__all__ = ["G2P", "G2PResult", "Token", "VERSION", "VOCAB", "check", "encode", "decode"]
+__version__ = "0.0.2"
+__all__ = ["G2P"]

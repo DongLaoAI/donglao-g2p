@@ -1,20 +1,18 @@
+"""What the Vietnamese reading says for each kind of span (numbers, dates, money, units, urls, identifiers)."""
+import re
+
 import pytest
 
-from donglaog2p.segment import Tagger
-from donglaog2p.tables import Tables
-from donglaog2p.vi.verbalize import ViVerbalizer
-from donglaog2p.words import Context
+from donglaog2p import G2P
 
-V = ViVerbalizer(Tables())
-TAGGER = Tagger(units=V.unit_names, abbreviations=list(V.abbreviations))
+G = G2P(language="vi")
 
 
-def read(text, prev=None):
-    out = []
-    for seg in TAGGER.tag(text).segments:
-        if seg.kind not in ("word", "punct"):
-            out.append(" ".join(w.text for w in V.verbalize(seg, Context("vi", prev=prev))))
-    return " ".join(out)
+def say(text, prev=None):
+    out = G.normalize(f"{prev} {text}" if prev else text)
+    out = re.sub(r"</?(?:spell|en|vi)>", "", out).replace(",", " ").replace(".", " ")
+    out = " ".join(out.split())
+    return out[len(prev) + 1:] if prev else out
 
 
 CASES = {
@@ -39,7 +37,7 @@ CASES = {
     "5km": "năm ki lô mét",
     "36°C": "ba mươi sáu độ xê",
     "60 km/h": "sáu mươi ki lô mét trên giờ",
-    "16 GB": "mười sáu gi ga bai",
+    "16 GB": "mười sáu gigabytes",
     "10-20": "mười đến hai mươi",
     "1/2": "một phần hai",
     "3/4": "ba phần tư",
@@ -53,29 +51,29 @@ CASES = {
 
 @pytest.mark.parametrize("text,words", CASES.items())
 def test_verbalize(text, words):
-    assert read(text) == words
+    assert say(text) == words
 
 
 def test_cue_words_change_the_reading():
-    assert read("5/10", prev="ngày") == "năm tháng mười"
-    assert read("4", prev="tháng") == "tư" and read("12", prev="tháng") == "mười hai"
-    assert read("1", prev="thứ") == "nhất" and read("4", prev="thứ") == "tư"
+    assert say("5/10", prev="ngày") == "năm tháng mười"
+    assert say("4", prev="tháng") == "tư" and say("12", prev="tháng") == "mười hai"
+    assert say("1", prev="thứ") == "nhất" and say("4", prev="thứ") == "tư"
 
 
 def test_identifiers_are_read_digit_by_digit():
-    assert read("0123456789") == "không một hai ba bốn năm sáu bảy tám chín"
-    assert read("1234567890123") == "một hai ba bốn năm sáu bảy tám chín không một hai ba"
+    assert say("0123456789") == "không một hai ba bốn năm sáu bảy tám chín"
+    assert say("1234567890123") == "một hai ba bốn năm sáu bảy tám chín không một hai ba"
 
 
 def test_money_with_symbols():
-    assert read("$1,234.50") == "một nghìn hai trăm ba mươi bốn chấm năm mươi đô la"
-    assert read("€5") == "năm ơ rô"
+    assert say("$1,234.50") == "một nghìn hai trăm ba mươi bốn chấm năm mươi đô la"
+    assert say("€5") == "năm ơ rô"
 
 
 def test_email_and_url_pieces():
-    assert read("a.b@example.com").endswith("a còng example chấm com")
-    assert read("https://www.thongbao.vn/a") == "www chấm thong bao chấm vn gạch chéo a"
+    assert say("a.b@example.com").endswith("a còng example chấm com")
+    assert say("https://www.thongbao.vn/a") == "www chấm thong bao chấm vn gạch chéo a"
 
 
 def test_invalid_date_falls_back_to_dotted():
-    assert read("2.0.14") == "hai chấm không chấm mười bốn"
+    assert say("2.0.14") == "hai chấm không chấm mười bốn"
