@@ -71,6 +71,14 @@ fn expand(text: &str) -> String {
 
 /// Every char a compact result can hold.
 #[pyfunction]
+fn nonverbal() -> Vec<(String, &'static str)> {
+    crate::core::phonemes::NONVERBAL
+        .iter()
+        .map(|t| (format!("[{}]", t.0), t.2))
+        .collect()
+}
+
+#[pyfunction]
 fn compact_vocab() -> Vec<String> {
     crate::core::phonemes::compact_vocab()
 }
@@ -84,5 +92,6 @@ fn native_module(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(check, m)?)?;
     m.add_function(wrap_pyfunction!(expand, m)?)?;
     m.add_function(wrap_pyfunction!(compact_vocab, m)?)?;
+    m.add_function(wrap_pyfunction!(nonverbal, m)?)?;
     Ok(())
 }

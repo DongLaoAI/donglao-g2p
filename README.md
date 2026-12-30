@@ -108,6 +108,18 @@ Normalized text may include `<en>...</en>` or `<spell>...</spell>` markers to pr
 Inside Vietnamese text, the phrases listed in `rust/data/en/phrases.tsv` (`world cup`, `man city`, `living room`, ...) are read
 in English, and single letters inside `<en>...</en>` are read as English letter names (`<en>c p u</en>`).
 
+## Non-verbal sounds
+
+Write a sound as `[name]` (or the English `[laugh]`, `[cough]`, ...); it becomes one symbol, in this order:
+
+| `[cười]` `[hắt hơi]` `[hắng giọng]` `[ngân nga]` `[ợ]` `[ho]` `[rên]` `[thở dài]` |
+|---|
+| ⓪ ① ② ③ ④ ⑤ ⑥ ⑦ |
+
+```python
+G2P().phones("Chào [cười] bạn.")   # caːw2 ⓪ ɓaːn5.
+```
+
 ## Choose pronunciations with lexicon
 
 For a name, brand or term that needs a particular reading, pass a dict `{word: phonemes}` when creating the instance:

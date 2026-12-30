@@ -104,6 +104,18 @@ Bản chuẩn hóa có thể kèm thẻ như `<en>...</en>` hoặc `<spell>...</
 Trong câu tiếng Việt, các cụm liệt kê trong `rust/data/en/phrases.tsv` (`world cup`, `man city`, `living room`, ...) được đọc
 bằng tiếng Anh, và chữ cái đơn trong `<en>...</en>` được đọc theo tên chữ cái tiếng Anh (`<en>c p u</en>`).
 
+## Âm thanh phi ngôn ngữ
+
+Viết âm thanh dưới dạng `[tên]` (hoặc tên tiếng Anh `[laugh]`, `[cough]`, ...); mỗi âm thành một ký hiệu, theo thứ tự:
+
+| `[cười]` `[hắt hơi]` `[hắng giọng]` `[ngân nga]` `[ợ]` `[ho]` `[rên]` `[thở dài]` |
+|---|
+| ⓪ ① ② ③ ④ ⑤ ⑥ ⑦ |
+
+```python
+G2P().phones("Chào [cười] bạn.")   # caːw2 ⓪ ɓaːn5.
+```
+
 ## Tùy chỉnh cách đọc với lexicon
 
 Với tên riêng, thương hiệu hoặc thuật ngữ cần cách đọc cụ thể, truyền một dict `{từ: âm_vị}` khi khởi tạo:

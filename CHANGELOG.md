@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.0.3 — 2026-12-30
+
+- Eight non-verbal sounds, each one symbol: `[cười]` ⓪, `[hắt hơi]` ①, `[hắng giọng]` ②, `[ngân nga]` ③, `[ợ]` ④,
+  `[ho]` ⑤, `[rên]` ⑥, `[thở dài]` ⑦. `[laugh]`, `[sneeze]`, `[throat clearing]`, `[hum]`, `[burp]`, `[cough]`, `[moan]`,
+  `[sigh]` are accepted and normalized to the form above. They are appended to `VOCAB` (89 → 97 symbols; earlier ids are unchanged) and listed in
+  `notation.NONVERBAL`.
+
 ## 0.0.2 — 2026-12-29
 
 - `0.0.1` on PyPI was published from an older commit with a different output notation; use `0.0.2` or later.
