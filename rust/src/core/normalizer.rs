@@ -8,6 +8,7 @@ use fancy_regex::Regex;
 
 use super::english::English;
 use super::numbers::roman_value;
+use super::phonemes::NONVERBAL;
 use super::tables;
 use super::tagger::{Segment, Tagger};
 use super::text::{clean, is_alpha, prepare, strip_accents};
@@ -142,6 +143,29 @@ fn without_language_tags(text: &str) -> (std::borrow::Cow<'_, str>, HashSet<usiz
     (out.into(), letters)
 }
 
+fn nonverbal_pattern() -> String {
+    let names: Vec<String> = NONVERBAL
+        .iter()
+        .flat_map(|t| [t.0, t.1])
+        .map(regex::escape)
+        .collect();
+    format!(r"(?i)\[\s*(?:{})\s*\]", names.join("|"))
+}
+
+/// The index in `NONVERBAL` of a written tag: `[cười]`, or `[laugh]`, which is normalized to it.
+fn nonverbal_index(tag: &str) -> Option<usize> {
+    let name = lower(tag.strip_prefix('[')?.strip_suffix(']')?.trim());
+    NONVERBAL.iter().position(|t| name == t.0 || name == t.1)
+}
+
+fn tag_word(index: usize, lang: Lang) -> Word {
+    Word {
+        text: NONVERBAL[index].0.into(),
+        lang,
+        mode: "tag",
+    }
+}
+
 /// A listed phrase (`data/en/phrases.tsv`) standing as consecutive words is read in English: `world cup`, `man city`.
 fn english_phrases(words: &mut [Word]) {
     static PHRASES: std::sync::OnceLock<HashMap<&str, Vec<Vec<&str>>>> = std::sync::OnceLock::new();
@@ -164,7 +188,7 @@ fn english_phrases(words: &mut [Word]) {
                 && phrase
                     .iter()
                     .zip(&words[i..])
-                    .all(|(p, w)| w.mode != "punct" && lower(&w.text) == *p);
+                    .all(|(p, w)| !matches!(w.mode, "punct" | "tag") && lower(&w.text) == *p);
             if matches {
                 for word in &mut words[i..i + phrase.len()] {
                     word.lang = EN;
@@ -545,8 +569,9 @@ impl Normalizer {
                     keys.join("|")
                 )
             };
+            let tags = nonverbal_pattern();
             let pattern = format!(
-                r"(?i){custom}(?P<spell><spell>(?P<letters>[^<]*)</spell>)|(?P<open><(?P<lang>vi|en)>)|(?P<close></(?:vi|en)>)|(?P<word>[\p{{L}}\p{{N}}]+(?:['’\-][\p{{L}}\p{{N}}]+)*)|(?P<punct>[.,!?;:…]+)"
+                r"(?i)(?P<tag>{tags})|{custom}(?P<spell><spell>(?P<letters>[^<]*)</spell>)|(?P<open><(?P<lang>vi|en)>)|(?P<close></(?:vi|en)>)|(?P<word>[\p{{L}}\p{{N}}]+(?:['’\-][\p{{L}}\p{{N}}]+)*)|(?P<punct>[.,!?;:…]+)"
             );
             Some(Regex::new(&pattern).map_err(|e| e.to_string())?)
         };
@@ -658,17 +683,49 @@ impl Normalizer {
         resolved
     }
 
+    /// The scanner's segments, with each non-verbal tag kept out of its reach as a segment of its own.
+    fn segments(&self, text: &str) -> Result<Vec<Segment>, String> {
+        static TAGS: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+        let tags = TAGS.get_or_init(|| regex::Regex::new(&nonverbal_pattern()).unwrap());
+        let found: Vec<(usize, usize)> =
+            tags.find_iter(text).map(|m| (m.start(), m.end())).collect();
+        if found.is_empty() {
+            return self.tagger.tag_str(text);
+        }
+        let mut out: Vec<Segment> = Vec::new();
+        let (mut byte, mut offset) = (0usize, 0usize);
+        for (start, end) in found.into_iter().chain([(text.len(), text.len())]) {
+            let before = &text[byte..start];
+            for mut seg in self.tagger.tag_str(before)? {
+                seg.2 += offset;
+                seg.3 += offset;
+                out.push(seg);
+            }
+            offset += before.chars().count();
+            if start < end {
+                let tag = &text[start..end];
+                let next = offset + tag.chars().count();
+                out.push(("nonverbal".to_string(), tag.to_string(), offset, next));
+                offset = next;
+            }
+            byte = end;
+        }
+        Ok(out)
+    }
+
     // -- words ----------------------------------------------------------------------------------------------------------------
     pub fn words(&self, text: &str) -> Result<Vec<Word>, String> {
         let prepared = prepare(text);
         let (prepared, english_letters) = without_language_tags(&prepared);
-        let segs = self.tagger.tag_str(&prepared)?;
+        let segs = self.segments(&prepared)?;
         let lows: Vec<String> = segs.iter().map(|s| lower(&s.1)).collect();
         let langs = self.languages(&segs, &lows);
         let mut out: Vec<Word> = Vec::with_capacity(segs.len());
         for (i, seg) in segs.iter().enumerate() {
             let lang = langs[i];
-            if english_letters.contains(&seg.2) && seg.3 == seg.2 + 1 {
+            if seg.0 == "nonverbal" {
+                out.extend(nonverbal_index(&seg.1).map(|k| tag_word(k, lang)));
+            } else if english_letters.contains(&seg.2) && seg.3 == seg.2 + 1 {
                 out.push(spell_word(&seg.1, EN));
             } else if seg.0 == "word"
                 && !self.acronym_any.contains(&lows[i])
@@ -982,6 +1039,11 @@ impl Normalizer {
                 }
                 continue;
             }
+            if word.mode == "tag" {
+                // A tag has no language: it stays outside `<en>`/`<vi>` changes.
+                out.push(format!("[{}]", word.text));
+                continue;
+            }
             let mut piece = if word.mode == "spell" {
                 format!("<spell>{}</spell>", word.text)
             } else {
@@ -1017,7 +1079,9 @@ impl Normalizer {
         let mut out = Vec::new();
         let mut language = self.default_lang;
         for caps in re.captures_iter(&prepared).flatten() {
-            if caps.name("custom").is_some() {
+            if let Some(tag) = caps.name("tag") {
+                out.extend(nonverbal_index(tag.as_str()).map(|k| tag_word(k, language)));
+            } else if caps.name("custom").is_some() {
                 out.push(w(caps.get(0).unwrap().as_str(), language));
             } else if caps.name("spell").is_some() {
                 out.push(spell_word(caps.name("letters").unwrap().as_str(), language));
@@ -1081,6 +1145,13 @@ impl Normalizer {
                 continue;
             }
             punctuation = None;
+            if word.mode == "tag" {
+                // a sound, not a word: it does not change what follows (sentence start, stress)
+                if let Some(t) = NONVERBAL.iter().find(|t| t.0 == word.text) {
+                    out.push(t.2.to_string());
+                }
+                continue;
+            }
             let custom = if self.lexicon.is_empty() {
                 None
             } else {

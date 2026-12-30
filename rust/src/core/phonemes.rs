@@ -28,6 +28,19 @@ const EN_CONSONANTS: &[&str] = &[
 ];
 const STRUCTURE: &[&str] = &[" ", ".", ","];
 
+/// Non-verbal sounds: (name written `[name]`, English alias, symbol). Append new ones at the end: a symbol's position in
+/// `vocab` is its id in trained models.
+pub const NONVERBAL: &[(&str, &str, &str)] = &[
+    ("cười", "laugh", "⓪"),
+    ("hắt hơi", "sneeze", "①"),
+    ("hắng giọng", "throat clearing", "②"),
+    ("ngân nga", "hum", "③"),
+    ("ợ", "burp", "④"),
+    ("ho", "cough", "⑤"),
+    ("rên", "moan", "⑥"),
+    ("thở dài", "sigh", "⑦"),
+];
+
 /// The compact notation: every symbol of two or more chars written as one char, so that one char is one symbol (for models
 /// that read a character per token). Capitals and `Ə` are unstressed symbols, Cyrillic letters the stressed vowels.
 #[rustfmt::skip]
@@ -84,6 +97,7 @@ pub fn compact_vocab() -> Vec<String> {
 /// Every symbol, in the order of the groups above, without repeats.
 pub fn vocab() -> Vec<&'static str> {
     let mut out: Vec<&'static str> = Vec::new();
+    let nonverbal: Vec<&'static str> = NONVERBAL.iter().map(|t| t.2).collect();
     for group in [
         VI_ONSETS,
         VI_GLIDES,
@@ -94,6 +108,7 @@ pub fn vocab() -> Vec<&'static str> {
         EN_CONSONANTS,
         EN_STRESSED,
         STRUCTURE,
+        &nonverbal,
     ] {
         for t in group {
             if !out.contains(t) {

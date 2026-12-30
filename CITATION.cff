@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "If you use donglaog2p, please cite it as below."
 title: "donglaog2p: Vietnamese and English text normalization and phonemes for text-to-speech"
 type: software
-version: 0.0.2
+version: 0.0.3
 date-released: 2026-12-29
 authors:
   - given-names: "Y Hop"

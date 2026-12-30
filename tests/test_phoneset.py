@@ -6,7 +6,7 @@ from donglaog2p.notation import VOCAB, check, tokenize
 
 def test_vocabulary_is_unique_and_the_only_digits_are_tones():
     assert len(set(VOCAB)) == len(VOCAB)
-    assert sorted(t for t in VOCAB if t.isdigit()) == list("12345")
+    assert sorted(t for t in VOCAB if t in "0123456789") == list("12345")
     assert not [t for t in VOCAB if t.isupper() or (t.isspace() and t != " ")]
 
 
